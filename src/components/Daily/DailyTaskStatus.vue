@@ -300,13 +300,23 @@ import {
 } from "vue";
 import { useTokenStore } from "@/stores/tokenStore";
 import { DailyTaskRunner } from "@/utils/dailyTaskRunner";
-import {
-  getDailyTaskStates,
-  loadDailyTaskConfig,
-} from "@/utils/dailyTaskState";
 
 const tokenStore = useTokenStore();
 const message = useMessage();
+
+// 本地任务目标（与旧版一致，不依赖官方 CDN 配置）
+const TASK_TARGETS = {
+  1: 1,
+  2: 1,
+  3: 3,
+  4: 2,
+  5: 5,
+  6: 3,
+  7: 3,
+  12: 1,
+  13: 1,
+  14: 1,
+};
 
 // 响应式数据
 const showSettings = ref(false);
@@ -398,53 +408,64 @@ const log = (message, type = "info") => {
   });
 };
 
-// 同步服务器任务完成状态
-let configRequest = null;
-let configTokenId = null;
-let statusSyncVersion = 0;
+// 同步服务器任务完成状态（本地任务表，不拉取官方 CDN）
+const syncCompleteFromServer = (resp, { silent = false } = {}) => {
+  if (!resp?.role?.dailyTask?.complete) {
+    if (!silent) log("角色信息中无任务完成数据", "warning");
+    return;
+  }
 
-// Configuration is versioned public data; completion always comes from a live response.
-const syncCompleteFromServer = async (resp, { silent = false } = {}) => {
-  const tokenId = tokenStore.selectedToken?.id;
-  if (!tokenId) return;
-  const version = ++statusSyncVersion;
-  try {
-    if (!isConnected.value) throw new Error("WebSocket 已断开，任务状态未知");
-    if (configTokenId !== tokenId || !configRequest) {
-      configTokenId = tokenId;
-      configRequest = loadDailyTaskConfig(tokenStore, tokenId);
-    }
-    const config = await configRequest;
-    if (
-      version !== statusSyncVersion ||
-      tokenStore.selectedToken?.id !== tokenId
-    )
-      return;
-    if (!isConnected.value) throw new Error("WebSocket 已断开，任务状态未知");
-    const states = getDailyTaskStates(resp?.role, config);
-    const labels = {
-      pending: "未完成",
-      claimable: "已完成·待领奖",
-      claimed: "已领奖",
-    };
-    for (const task of tasks.value) {
-      const state = states.find((state) => state.condition === task.id);
-      task.completed = state ? state.status !== "pending" : false;
-      task.statusText = state ? labels[state.status] : "状态未知";
-      task.progress = state?.progress;
-      task.required = state?.required;
-    }
-    if (!silent) log("服务器任务状态已同步，完成与领奖分开显示", "success");
-  } catch (error) {
-    if (version !== statusSyncVersion) return;
-    configRequest = null;
-    for (const task of tasks.value) {
+  const complete = resp.role.dailyTask.complete;
+  if (!silent) {
+    log("开始同步任务完成状态...");
+    log(`服务器返回的任务完成数据: ${JSON.stringify(complete)}`);
+  }
+
+  let syncedCount = 0;
+  let completedCount = 0;
+
+  for (const task of tasks.value) {
+    const raw = complete[task.id];
+    const required = TASK_TARGETS[task.id] ?? null;
+    task.required = required;
+
+    if (raw === undefined || raw === null) {
       task.completed = false;
-      task.statusText = "状态未知";
-      task.progress = null;
-      task.required = null;
+      task.statusText = "未完成";
+      task.progress = 0;
+      continue;
     }
-    log(`无法判断服务器任务状态: ${error.message}`, "warning");
+
+    syncedCount++;
+    if (raw === -1) {
+      task.completed = true;
+      task.statusText = "已领奖";
+      task.progress = required;
+      completedCount++;
+    } else {
+      const progress = Number(raw) || 0;
+      task.progress = progress;
+      if (required != null && progress >= required) {
+        task.completed = true;
+        task.statusText = "已完成·待领奖";
+        completedCount++;
+      } else {
+        task.completed = false;
+        task.statusText = "未完成";
+      }
+    }
+
+    if (!silent) {
+      log(
+        `任务${task.id} "${task.name}": ${task.statusText}`,
+        task.completed ? "success" : "info",
+      );
+    }
+  }
+
+  if (!silent) {
+    log(`任务状态同步完成: ${completedCount}/${syncedCount || tasks.value.length} 已完成`);
+    log(`当前进度: ${roleDailyPoint.value}/100`);
   }
 };
 
@@ -509,10 +530,17 @@ const runDailyFix = async () => {
       settings,
     ); // 传入当前组件的响应式 settings
 
-    const incomplete = result.incomplete;
+    // 执行后刷新一次角色信息，用服务器 complete 回写状态
+    try {
+      await refreshRoleInfo();
+    } catch (error) {
+      log(`执行后刷新状态失败: ${error.message}`, "warning");
+    }
+
+    const incomplete = result?.incomplete;
     if (incomplete) {
       log(`=== 本轮结束，${incomplete} 个步骤待继续 ===`, "warning");
-      message.warning("仍有未完成步骤，再次补差将重新读取服务器任务状态");
+      message.warning("仍有未完成步骤，可再次补差继续");
     } else {
       log("=== 任务执行完成 ===", "success");
       message.success("每日任务补差执行完成");
@@ -595,15 +623,13 @@ watch(
   { immediate: true },
 );
 
-// A disconnected page cannot present its last snapshot as current server truth.
 watch(isConnected, (connected) => {
   if (!connected) {
-    statusSyncVersion++;
     for (const task of tasks.value) {
       task.completed = false;
-      task.statusText = "状态未知";
+      task.statusText = "未连接";
       task.progress = null;
-      task.required = null;
+      task.required = TASK_TARGETS[task.id] ?? null;
     }
   }
 });
