@@ -1,284 +1,137 @@
 <template>
-  <div class="peach-container">
-    <div class="peach-card">
-      <!-- 头部信息区 -->
-      <div class="header-section">
-        <div class="header-left">
-          <img
-            src="/icons/1733492491706152.png"
-            alt="蟠桃图标"
-            class="header-icon"
-          />
-          <div class="header-title">
-            <h2>蟠桃园对战信息</h2>
-            <p>查看敌方俱乐部成员详情</p>
-          </div>
-        </div>
-
-        <div class="stats-section" v-if="battleInfo">
-          <div class="stat-item">
-            <span class="stat-label">查询日期</span>
-            <n-tag type="info">{{ queryDate }}</n-tag>
-          </div>
-          <div class="stat-item" v-if="opponentMembers.length">
-            <span class="stat-label">敌方人数</span>
-            <n-tag type="success">{{ opponentMembers.length }}</n-tag>
-          </div>
-        </div>
+  <div class="peach-info-card" ref="exportDom">
+    <div class="toolbar">
+      <div class="left">
+        <span class="title">查询日期:</span>
+        <a-date-picker
+          v-model:value="queryDate"
+          @change="fetchBattleRecordsByDate"
+          value-format="YYYY/MM/DD"
+          :disabled-date="disabledDate"
+          :default-value="queryDate"
+          format="YYYY/MM/DD"
+        />
       </div>
-
-      <!-- 功能操作区 -->
-      <div class="function-section">
-        <div class="function-left"></div>
-        <div class="function-right">
-          <a-date-picker
-            v-model:value="queryDate"
-            @change="fetchBattleRecordsByDate"
-            valueFormat="YYYY/MM/DD"
-            :disabled-date="disabledDate"
-            :defaultValue="queryDate"
-            format="YYYY/MM/DD"
-          />
-          <n-button
-            size="small"
-            :disabled="loading"
-            @click="fetchBattleRecordsByDate"
-            class="action-btn refresh-btn"
-          >
-            <template #icon>
-              <n-icon><Refresh /></n-icon>
-            </template>
-            刷新
-          </n-button>
-          <n-button
-            type="primary"
-            size="small"
-            :disabled="!opponentMembers.length"
-            @click="handleExportImage"
-            class="action-btn export-btn"
-          >
-            <template #icon>
-              <n-icon><Copy /></n-icon>
-            </template>
-            导出
-          </n-button>
-        </div>
+      <div class="right">
+        <NButton
+          size="small"
+          :disabled="!opponentMembers.length"
+          @click="handleExportImage"
+          class="action-btn export-btn"
+          style="margin-right: 8px"
+        >
+          <template #icon
+            ><NIcon> <Copy /> </NIcon></template
+          >导出图片
+        </NButton>
+        <NButton
+          size="small"
+          :disabled="loading"
+          @click="fetchBattleRecordsByDate"
+          class="refresh-btn"
+        >
+          <template #icon>
+            <NIcon>
+              <Refresh />
+            </NIcon>
+          </template>
+          刷新
+        </NButton>
       </div>
+    </div>
 
-      <div ref="exportDom" class="table-content">
-        <!-- 对战双方信息 -->
-        <div v-if="battleInfo" class="battle-vs-section">
-          <h3 class="battle-vs-title">{{ queryDate }} 蟠桃大会对战</h3>
-          <div class="battle-vs-cards">
-            <div class="vs-club-card own">
-              <n-avatar
-                round
-                :size="56"
-                :src="battleInfo.ownClub?.logo || '/icons/xiaoyugan.png'"
-                class="vs-club-avatar"
-              />
-              <div class="vs-club-info">
-                <div class="vs-club-name">
-                  {{ battleInfo.ownClub.serverId }}服
-                  {{ battleInfo.ownClub?.name || "未知" }}
-                </div>
-                <div class="vs-club-meta">
-                  {{ battleInfo.ownClub.memberCount }}人 ·
-                  {{ battleInfo.ownClub.quenchNum }}红 ·
-                  {{ formatPower(battleInfo.ownClub.power) }}
-                </div>
-                <p
-                  v-if="battleInfo.ownClub.announcement"
-                  class="vs-club-notice"
-                >
-                  {{ battleInfo.ownClub.announcement }}
-                </p>
-              </div>
+    <!-- Header Section -->
+    <h2 class="main-title" v-if="battleInfo">{{ queryDate }} 蟠桃大会对战</h2>
+    <div class="header-section" v-if="battleInfo">
+      <div class="club-vs-container">
+        <!-- Own Club (Left) -->
+        <div class="club-info own">
+          <NAvatar
+            round
+            :size="80"
+            :src="battleInfo.ownClub?.logo || '/icons/xiaoyugan.png'"
+            class="club-logo"
+          />
+          <div class="club-details">
+            <div class="club-name">
+              {{ battleInfo.ownClub.serverId }}服
+              {{ battleInfo.ownClub?.name || "未知" }}
             </div>
-
-            <div class="vs-divider">
-              <span>VS</span>
+            <div class="club-stats">ID: {{ battleInfo.ownClub.id }}</div>
+            <div class="club-stats">
+              {{ battleInfo.ownClub.memberCount }}人 |
+              {{ battleInfo.ownClub.quenchNum }}红 |
+              {{ formatPower(battleInfo.ownClub.power) }}
             </div>
-
-            <div class="vs-club-card opponent">
-              <n-avatar
-                round
-                :size="56"
-                :src="battleInfo.opponentClub?.logo || '/icons/xiaoyugan.png'"
-                class="vs-club-avatar"
-              />
-              <div class="vs-club-info">
-                <div class="vs-club-name">
-                  {{ battleInfo.opponentClub.serverId }}服
-                  {{ battleInfo.opponentClub?.name || "未知" }}
-                </div>
-                <div class="vs-club-meta">
-                  {{ battleInfo.opponentClub.memberCount }}人 ·
-                  {{ battleInfo.opponentClub.quenchNum }}红 ·
-                  {{ formatPower(battleInfo.opponentClub.power) }}
-                </div>
-                <p
-                  v-if="battleInfo.opponentClub.announcement"
-                  class="vs-club-notice"
-                >
-                  {{ battleInfo.opponentClub.announcement }}
-                </p>
-              </div>
+            <div class="club-stats announcement">
+              {{ battleInfo.ownClub.announcement }}
             </div>
           </div>
         </div>
 
-        <!-- 加载状态 -->
-        <div v-if="loading" class="loading-state">
-          <n-spin size="large">
-            <template #description>正在加载敌方数据...</template>
-          </n-spin>
+        <!-- VS Badge -->
+        <div class="vs-badge">
+          <span class="vs-text">VS</span>
         </div>
 
-        <!-- 敌方成员列表 -->
-        <div v-else-if="opponentMembers.length > 0" class="members-container">
-          <div class="members-section-header">
-            <span class="members-section-title">敌方成员</span>
-            <span class="members-section-count"
-              >{{ opponentMembers.length }}人</span
-            >
+        <!-- Opponent Club (Right) -->
+        <div class="club-info opponent">
+          <NAvatar
+            round
+            :size="80"
+            :src="battleInfo.opponentClub?.logo || '/icons/xiaoyugan.png'"
+            class="club-logo"
+          />
+          <div class="club-details">
+            <div class="club-name">
+              {{ battleInfo.opponentClub.serverId }}服
+              {{ battleInfo.opponentClub?.name || "未知" }}
+            </div>
+            <div class="club-stats">ID: {{ battleInfo.opponentClub.id }}</div>
+            <div class="club-stats">
+              {{ battleInfo.opponentClub.memberCount }}人 |
+              {{ battleInfo.opponentClub.quenchNum }}红 |
+              {{ formatPower(battleInfo.opponentClub.power) }}
+            </div>
+            <div class="club-stats announcement">
+              {{ battleInfo.opponentClub.announcement }}
+            </div>
           </div>
-
-          <div class="table-desktop">
-            <n-data-table
-              :columns="columns"
-              :data="opponentMembers"
-              :bordered="false"
-              size="small"
-              striped
-              flex-height
-            />
-          </div>
-
-          <div class="mobile-card-list">
-            <article
-              v-for="(member, index) in opponentMembers"
-              :key="`mobile-${member.id}`"
-              class="m-card"
-              :class="{ 'is-open': isMemberExpanded(member.id) }"
-            >
-              <button
-                type="button"
-                class="m-card__summary"
-                @click="toggleMemberExpand(member.id)"
-              >
-                <div class="m-card__rank">
-                  <span class="m-rank-num">{{ index + 1 }}</span>
-                </div>
-
-                <div class="m-card__avatar">
-                  <img
-                    v-if="member.headImg"
-                    :src="member.headImg"
-                    :alt="member.name"
-                    class="member-avatar"
-                    @error="handleImageError"
-                  />
-                  <div v-else class="member-avatar-placeholder">
-                    {{ member.name?.charAt(0) || "?" }}
-                  </div>
-                </div>
-
-                <div class="m-card__main">
-                  <button
-                    type="button"
-                    class="m-card__title m-card__title--link"
-                    @click.stop="fetchTargetInfo(member.id)"
-                  >
-                    {{ member.name }}
-                  </button>
-                  <div class="m-card__chips">
-                    <n-tag
-                      size="small"
-                      :bordered="false"
-                      :color="getLineupColorProps(member.lineupType)"
-                    >
-                      {{ member.lineupType || "未知" }}
-                    </n-tag>
-                  </div>
-                </div>
-
-                <n-icon size="18" class="m-card__chevron">
-                  <ChevronUp v-if="isMemberExpanded(member.id)" />
-                  <ChevronDown v-else />
-                </n-icon>
-              </button>
-
-              <div class="m-card__stats">
-                <div class="m-stat">
-                  <span class="m-stat__label">战力</span>
-                  <span class="m-stat__value">{{
-                    formatPower(member.power)
-                  }}</span>
-                </div>
-                <div class="m-stat">
-                  <span class="m-stat__label">红淬</span>
-                  <span class="m-stat__value m-stat__value--red">{{
-                    member.redQuench || 0
-                  }}</span>
-                </div>
-                <div class="m-stat">
-                  <span class="m-stat__label">武将</span>
-                  <span class="m-stat__value">{{
-                    member.heroList?.length || 0
-                  }}</span>
-                </div>
-              </div>
-
-              <div
-                v-show="isMemberExpanded(member.id)"
-                class="m-card__detail"
-              >
-                <div class="m-card__detail-title">阵容详情</div>
-                <div class="m-hero-grid">
-                  <div
-                    v-for="(hero, heroIndex) in member.heroList"
-                    :key="heroIndex"
-                    class="m-hero-item"
-                  >
-                    <div class="m-hero-item__name">{{ hero.heroName }}</div>
-                    <div class="m-hero-item__meta">
-                      <span class="m-hero-item__red">{{ hero.red }}红</span>
-                      <span v-if="hero.HolyBeast" class="m-hero-item__hb"
-                        >四圣{{ hero.HBlevel }}</span
-                      >
-                      <span>{{ formatPower(hero.power) }}</span>
-                    </div>
-                  </div>
-                </div>
-                <n-button
-                  size="small"
-                  type="primary"
-                  ghost
-                  class="m-card__action"
-                  @click="fetchTargetInfo(member.id)"
-                >
-                  查看详情 / 切磋
-                </n-button>
-              </div>
-            </article>
-          </div>
-        </div>
-
-        <!-- 空状态 -->
-        <div v-else-if="!loading" class="empty-state">
-          <n-empty description="暂无敌方数据" size="large" />
         </div>
       </div>
     </div>
 
+    <!-- Loading State -->
+    <div v-if="loading" class="loading-state">
+      <NSpin size="large">
+        <template #description>正在加载敌方数据...</template>
+      </NSpin>
+    </div>
+
+    <!-- Data Table -->
+    <div v-else-if="opponentMembers.length > 0" class="members-table">
+      <div class="table-title">敌方信息</div>
+      <NDataTable
+        :columns="columns"
+        :data="opponentMembers"
+        :bordered="false"
+        size="small"
+        striped
+        flex-height
+      />
+    </div>
+
+    <!-- Empty State -->
+    <div v-else class="empty-state">
+      <NEmpty description="暂无敌方数据" />
+    </div>
+
     <!-- 玩家信息模态框 -->
-    <n-modal
+    <NModal
       v-model:show="showPlayerInfoModal"
-      class="player-duel-modal"
       preset="card"
       title="对手信息"
-      :style="duelModalStyle"
+      :style="{ width: '800px' }"
       :bordered="false"
       :segmented="{ content: 'soft', footer: 'soft' }"
       :show-close="false"
@@ -289,16 +142,26 @@
 
       <div v-if="playerInfo" class="player-info-content">
         <div class="player-info-main">
-          <n-avatar round :size="60" :src="playerInfo.headImg" class="player-avatar" />
+          <NAvatar
+            round
+            :size="60"
+            :src="playerInfo.headImg"
+            class="player-avatar"
+          />
           <div class="player-info-detail">
             <h3>
               {{ playerInfo.name }}
-              <n-tag v-if="playerInfo.legacy > 0" :style="{
-                color: '#fff',
-                backgroundColor: legacycolor[playerInfo.legacy]?.value,
-              }" size="small" style="margin-left: 8px">
+              <NTag
+                v-if="playerInfo.legacy > 0"
+                :style="{
+                  color: '#fff',
+                  backgroundColor: legacycolor[playerInfo.legacy]?.value,
+                }"
+                size="small"
+                style="margin-left: 8px"
+              >
                 {{ legacycolor[playerInfo.legacy]?.name || "未知" }}
-              </n-tag>
+              </NTag>
             </h3>
             <p>
               区服: {{ playerInfo.serverName || "未知" }} | 战力:
@@ -314,20 +177,41 @@
         </div>
 
         <div class="action-section">
-          <div class="action-section__controls">
+          <div style="display: flex; align-items: center; gap: 8px; flex: 1">
             <div class="fight-count-container">
-              <label for="fightCount" class="fight-count-label">切磋次数:</label>
-              <n-input id="fightCount" v-model:value="fightCount" type="number" placeholder="请输入切磋次数" min="1" max="100"
-                :step="1" class="fight-count-input" size="small" @input="validateFightCount" />
+              <label for="fightCount" class="fight-count-label"
+                >切磋次数:</label
+              >
+              <NInput
+                id="fightCount"
+                v-model:value="fightCount"
+                type="number"
+                placeholder="请输入切磋次数"
+                min="1"
+                max="100"
+                :step="1"
+                class="fight-count-input"
+                size="small"
+                @input="validateFightCount"
+              />
               <div class="fight-count-hint">范围: 1-100</div>
             </div>
-            <n-button type="tertiary" @click="showPlayerInfoModal = false" size="small" style="margin-right: 8px">
+            <NButton
+              type="tertiary"
+              @click="showPlayerInfoModal = false"
+              size="small"
+              style="margin-right: 8px"
+            >
               关闭
-            </n-button>
+            </NButton>
           </div>
-          <n-button type="primary" @click="handleDuel" :disabled="!isFightCountValid">
+          <NButton
+            type="primary"
+            @click="handleDuel"
+            :disabled="!isFightCountValid"
+          >
             切磋
-          </n-button>
+          </NButton>
         </div>
 
         <!-- 切磋进度和结果 -->
@@ -342,8 +226,13 @@
               <span>负: {{ fightProgress.lossCount }}</span>
             </div>
           </div>
-          <n-progress type="line" :percentage="fightProgress.percentage" :show-indicator="false" :stroke-width="8"
-            status="processing" />
+          <NProgress
+            type="line"
+            :percentage="fightProgress.percentage"
+            :show-indicator="false"
+            :stroke-width="8"
+            status="processing"
+          />
         </div>
 
         <!-- 最终结果统计 -->
@@ -370,68 +259,94 @@
               </div>
               <div class="summary-item">
                 <span class="summary-label">胜率：</span>
-                <span class="summary-value">{{
-                  (
-                    (fightResult.winCount / fightResult.totalCount) *
-                    100
-                  ).toFixed(2)
-                }}%</span>
+                <span class="summary-value"
+                  >{{
+                    (
+                      (fightResult.winCount / fightResult.totalCount) *
+                      100
+                    ).toFixed(2)
+                  }}%</span
+                >
               </div>
               <div class="summary-item">
                 <span class="summary-label">我方掉将率：</span>
-                <span class="summary-value">{{
-                  (
-                    (dieStats.ourDieHeroGameCount / fightResult.totalCount) *
-                    100
-                  ).toFixed(2)
-                }}%</span>
+                <span class="summary-value"
+                  >{{
+                    (
+                      (dieStats.ourDieHeroGameCount / fightResult.totalCount) *
+                      100
+                    ).toFixed(2)
+                  }}%</span
+                >
               </div>
               <div class="summary-item">
                 <span class="summary-label">敌方掉将率：</span>
-                <span class="summary-value">{{
-                  (
-                    (dieStats.enemyDieHeroGameCount /
-                      fightResult.totalCount) *
-                    100
-                  ).toFixed(2)
-                }}%</span>
+                <span class="summary-value"
+                  >{{
+                    (
+                      (dieStats.enemyDieHeroGameCount /
+                        fightResult.totalCount) *
+                      100
+                    ).toFixed(2)
+                  }}%</span
+                >
               </div>
             </div>
           </div>
 
           <!-- 战斗结果列表 -->
           <div class="result-list">
-            <div v-for="(battle, index) in fightResult.resultCount" :key="index"
-              :class="['battle-result-item', battle.isWin ? 'win' : 'loss']">
+            <div
+              v-for="(battle, battleIndex) in fightResult.resultCount"
+              :key="battleIndex"
+              class="battle-result-item"
+              :class="[battle.isWin ? 'win' : 'loss']"
+            >
               <div class="battle-header">
-                <span class="battle-index">第 {{ index + 1 }} 场</span>
-                <n-tag :type="battle.isWin ? 'success' : 'error'" size="small">
+                <span class="battle-index">第 {{ battleIndex + 1 }} 场</span>
+                <NTag :type="battle.isWin ? 'success' : 'error'" size="small">
                   {{ battle.isWin ? "胜利" : "失败" }}
-                </n-tag>
+                </NTag>
               </div>
 
               <div class="battle-details">
                 <div class="battle-side left-side">
-                  <n-avatar round :size="32" :src="battle.leftheadImg" class="side-avatar" />
+                  <NAvatar
+                    round
+                    :size="32"
+                    :src="battle.leftheadImg"
+                    class="side-avatar"
+                  />
                   <div class="side-info">
                     <span class="side-name">{{
                       battle.leftName || "未知"
                     }}</span>
                     <span class="side-power">战力: {{ battle.leftpower }}</span>
-                    <span class="side-die">掉将: {{ battle.leftDieHero }} 个</span>
+                    <span class="side-die"
+                      >掉将: {{ battle.leftDieHero }} 个</span
+                    >
                   </div>
                 </div>
 
                 <div class="battle-vs">VS</div>
 
                 <div class="battle-side right-side">
-                  <n-avatar round :size="32" :src="battle.rightheadImg" class="side-avatar" />
+                  <NAvatar
+                    round
+                    :size="32"
+                    :src="battle.rightheadImg"
+                    class="side-avatar"
+                  />
                   <div class="side-info">
                     <span class="side-name">{{
                       battle.rightName || "未知"
                     }}</span>
-                    <span class="side-power">战力: {{ battle.rightpower }}</span>
-                    <span class="side-die">掉将: {{ battle.rightDieHero }} 个</span>
+                    <span class="side-power"
+                      >战力: {{ battle.rightpower }}</span
+                    >
+                    <span class="side-die"
+                      >掉将: {{ battle.rightDieHero }} 个</span
+                    >
                   </div>
                 </div>
               </div>
@@ -439,21 +354,37 @@
           </div>
 
           <div class="result-actions">
-            <n-button type="primary" @click="resetFightResult">重新切磋</n-button>
-            <n-button @click="fightResult.visible = false">关闭结果</n-button>
+            <NButton type="primary" @click="resetFightResult">重新切磋</NButton>
+            <NButton @click="fightResult.visible = false">关闭结果</NButton>
           </div>
         </div>
 
         <div class="player-heroes">
           <h4>武将阵容</h4>
           <!-- 添加调试信息 -->
-          <div v-if="playerInfo.heroList" class="debug-info" style="font-size: 12px; color: #999; margin-bottom: 10px">
+          <div
+            v-if="playerInfo.heroList"
+            class="debug-info"
+            style="font-size: 12px; color: #999; margin-bottom: 10px"
+          >
             武将数量: {{ playerInfo.heroList.length }}
           </div>
-          <div class="hero-list" v-if="playerInfo.heroList && playerInfo.heroList.length > 0">
-            <div v-for="(hero, index) in playerInfo.heroList" :key="hero.heroId || index" class="hero-item"
-              @click="selectHeroInfo(hero)">
-              <n-avatar round :size="40" :src="hero.heroAvate" style="cursor: pointer" />
+          <div
+            class="hero-list"
+            v-if="playerInfo.heroList && playerInfo.heroList.length > 0"
+          >
+            <div
+              v-for="(hero, heroIndex) in playerInfo.heroList"
+              :key="hero.heroId || heroIndex"
+              class="hero-item"
+              @click="selectHeroInfo(hero)"
+            >
+              <NAvatar
+                round
+                :size="40"
+                :src="hero.heroAvate"
+                style="cursor: pointer"
+              />
               <div class="hero-info">
                 <span class="hero-name">{{ hero.heroName }}</span>
                 <div class="hero-stats">
@@ -464,7 +395,9 @@
                   <span :class="hero.HolyBeast ? 'opened' : 'closed'">
                     {{ hero.HolyBeast ? "已开四圣" : "未开四圣" }}
                   </span>
-                  <span v-if="hero.HolyBeast">四圣等级: {{ hero.HBlevel || 0 }}</span>
+                  <span v-if="hero.HolyBeast"
+                    >四圣等级: {{ hero.HBlevel || 0 }}</span
+                  >
                 </div>
               </div>
             </div>
@@ -472,7 +405,10 @@
           <div v-else class="empty-heroes">
             <p>未查询到武将信息</p>
             <!-- 添加调试信息 -->
-            <div v-if="playerInfo.heroList" style="font-size: 12px; color: #999; margin-top: 10px">
+            <div
+              v-if="playerInfo.heroList"
+              style="font-size: 12px; color: #999; margin-top: 10px"
+            >
               武将列表为空
             </div>
             <div v-else style="font-size: 12px; color: #999; margin-top: 10px">
@@ -481,79 +417,96 @@
           </div>
         </div>
       </div>
-    </n-modal>
+    </NModal>
 
     <!-- 武将详情模态框 -->
-    <n-modal
+    <NModal
       v-model:show="showHeroModal"
       class="hero-detail-modal"
       preset="card"
       title="武将详情"
-      :style="heroModalStyle"
+      :style="{ width: '600px' }"
       :bordered="false"
       :segmented="{ content: 'soft', footer: 'soft' }"
     >
       <div v-if="heroModealTemp" class="hero-modal-content">
         <div class="hero-modal-header">
-          <n-avatar round :size="80" :src="heroModealTemp.heroAvate" class="hero-modal-avatar" />
+          <NAvatar
+            round
+            :size="80"
+            :src="heroModealTemp.heroAvate"
+            class="hero-modal-avatar"
+          />
           <div class="hero-modal-basic">
             <h3 class="hero-modal-name">{{ heroModealTemp.heroName }}</h3>
             <div class="hero-modal-stats">
-              <span class="stat-item">{{ formatPower(heroModealTemp.power) }}</span>
+              <span class="stat-item">{{
+                formatPower(heroModealTemp.power)
+              }}</span>
               <span class="stat-item">等级: {{ heroModealTemp.level }}</span>
               <span class="stat-item">星级: {{ heroModealTemp.star }}</span>
-              <n-tag :type="heroModealTemp.HolyBeast ? 'success' : 'warning'">
+              <NTag :type="heroModealTemp.HolyBeast ? 'success' : 'warning'">
                 {{ heroModealTemp.HolyBeast ? "已激活" : "未激活" }}
-              </n-tag>
+              </NTag>
             </div>
           </div>
         </div>
 
         <div class="hero-modal-details">
-          <n-descriptions label-placement="left" column="3" bordered>
-            <n-descriptions-item label="战力">
+          <NDescriptions label-placement="left" column="3" bordered>
+            <NDescriptionsItem label="战力">
               {{ formatPower(heroModealTemp.power) }}
-            </n-descriptions-item>
-            <n-descriptions-item label="等级">
+            </NDescriptionsItem>
+            <NDescriptionsItem label="等级">
               {{ heroModealTemp.level }}
-            </n-descriptions-item>
-            <n-descriptions-item label="星级">
+            </NDescriptionsItem>
+            <NDescriptionsItem label="星级">
               {{ heroModealTemp.star }}
-            </n-descriptions-item>
-            <n-descriptions-item label="开孔数">
+            </NDescriptionsItem>
+            <NDescriptionsItem label="开孔数">
               {{ heroModealTemp.hole }}
-            </n-descriptions-item>
-            <n-descriptions-item label="红孔数">
+            </NDescriptionsItem>
+            <NDescriptionsItem label="红孔数">
               {{ heroModealTemp.red }}
-            </n-descriptions-item>
-            <n-descriptions-item label="四圣状态">
+            </NDescriptionsItem>
+            <NDescriptionsItem label="四圣状态">
               {{ heroModealTemp.HolyBeast ? "已激活" : "未激活" }}
-            </n-descriptions-item>
-            <n-descriptions-item label="四圣等级" v-if="heroModealTemp.HolyBeast">
+            </NDescriptionsItem>
+            <NDescriptionsItem label="四圣等级" v-if="heroModealTemp.HolyBeast">
               {{ heroModealTemp.HBlevel }}
-            </n-descriptions-item>
-            <n-descriptions-item label="鱼灵">
+            </NDescriptionsItem>
+            <NDescriptionsItem label="鱼灵">
               {{
-                heroModealTemp?.PearlInfo?.FishInfo?.name != undefined
+                !isSameGameValue(
+                  heroModealTemp?.PearlInfo?.FishInfo?.name,
+                  undefined,
+                )
                   ? heroModealTemp.PearlInfo?.FishInfo?.name
                   : "无"
               }}
-            </n-descriptions-item>
-            <n-descriptions-item label="鱼珠技能">
+            </NDescriptionsItem>
+            <NDescriptionsItem label="鱼珠技能">
               {{
-                heroModealTemp?.PearlInfo?.PearlSkill?.name != undefined
+                !isSameGameValue(
+                  heroModealTemp?.PearlInfo?.PearlSkill?.name,
+                  undefined,
+                )
                   ? heroModealTemp.PearlInfo?.PearlSkill?.name
                   : "无"
               }}
-            </n-descriptions-item>
-            <n-descriptions-item label="鱼灵洗练">
+            </NDescriptionsItem>
+            <NDescriptionsItem label="鱼灵洗练">
               <div v-if="heroModealTemp?.PearlInfo?.slotMap?.length > 0">
-                <div v-for="item in heroModealTemp.PearlInfo.slotMap" :key="item.id" class="ModalEquipment"
-                  :style="'background-color:' + item.value"></div>
+                <div
+                  v-for="item in heroModealTemp.PearlInfo.slotMap"
+                  :key="item.id"
+                  class="ModalEquipment"
+                  :style="`background-color:${item.value}`"
+                ></div>
               </div>
               <div v-else>无</div>
-            </n-descriptions-item>
-          </n-descriptions>
+            </NDescriptionsItem>
+          </NDescriptions>
         </div>
 
         <div class="hero-modal-equipment">
@@ -562,33 +515,53 @@
             <div class="equipment-item">
               <span class="equipment-label">武器:</span>
               <div class="equipment-slots">
-                <div v-for="(item, idx) in Object.values(
-                  Object.values(heroModealTemp.equipment)[0]?.quenches || {},
-                )" :key="idx" class="equipment-slot" :class="{ 'red-slot': item.colorId === 6 }"></div>
+                <div
+                  v-for="(item, idx) in Object.values(
+                    Object.values(heroModealTemp.equipment)[0]?.quenches || {},
+                  )"
+                  :key="idx"
+                  class="equipment-slot"
+                  :class="{ 'red-slot': item.colorId === 6 }"
+                ></div>
               </div>
             </div>
             <div class="equipment-item">
               <span class="equipment-label">衣服:</span>
               <div class="equipment-slots">
-                <div v-for="(item, idx) in Object.values(
-                  Object.values(heroModealTemp.equipment)[1]?.quenches || {},
-                )" :key="idx" class="equipment-slot" :class="{ 'red-slot': item.colorId === 6 }"></div>
+                <div
+                  v-for="(item, idx) in Object.values(
+                    Object.values(heroModealTemp.equipment)[1]?.quenches || {},
+                  )"
+                  :key="idx"
+                  class="equipment-slot"
+                  :class="{ 'red-slot': item.colorId === 6 }"
+                ></div>
               </div>
             </div>
             <div class="equipment-item">
               <span class="equipment-label">头盔:</span>
               <div class="equipment-slots">
-                <div v-for="(item, idx) in Object.values(
-                  Object.values(heroModealTemp.equipment)[2]?.quenches || {},
-                )" :key="idx" class="equipment-slot" :class="{ 'red-slot': item.colorId === 6 }"></div>
+                <div
+                  v-for="(item, idx) in Object.values(
+                    Object.values(heroModealTemp.equipment)[2]?.quenches || {},
+                  )"
+                  :key="idx"
+                  class="equipment-slot"
+                  :class="{ 'red-slot': item.colorId === 6 }"
+                ></div>
               </div>
             </div>
             <div class="equipment-item">
               <span class="equipment-label">坐骑:</span>
               <div class="equipment-slots">
-                <div v-for="(item, idx) in Object.values(
-                  Object.values(heroModealTemp.equipment)[3]?.quenches || {},
-                )" :key="idx" class="equipment-slot" :class="{ 'red-slot': item.colorId === 6 }"></div>
+                <div
+                  v-for="(item, idx) in Object.values(
+                    Object.values(heroModealTemp.equipment)[3]?.quenches || {},
+                  )"
+                  :key="idx"
+                  class="equipment-slot"
+                  :class="{ 'red-slot': item.colorId === 6 }"
+                ></div>
               </div>
             </div>
           </div>
@@ -596,56 +569,44 @@
       </div>
 
       <template #footer>
-        <n-button @click="showHeroModal = false">关闭</n-button>
+        <NButton @click="showHeroModal = false">关闭</NButton>
       </template>
-    </n-modal>
+    </NModal>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, computed, h, reactive } from "vue";
+import { Copy, Refresh } from "@vicons/ionicons5";
+
+import html2canvas from "html2canvas";
 import {
-  useMessage,
-  NDataTable,
-  NTag,
   NAvatar,
-  NSpin,
-  NEmpty,
-  NDatePicker,
   NButton,
-  NIcon,
-  NModal,
-  NInput,
-  NProgress,
+  NDataTable,
   NDescriptions,
   NDescriptionsItem,
-  NInputNumber,
+  NEmpty,
+  NIcon,
+  NInput,
+  NModal,
+  NProgress,
+  NSpin,
+  NTag,
+  useMessage,
 } from "naive-ui";
-import { Refresh, Copy, ChevronUp, ChevronDown } from "@vicons/ionicons5";
+import { computed, h, onMounted, reactive, ref } from "vue";
 import { useTokenStore } from "@/stores/tokenStore";
-import html2canvas from "html2canvas";
-import { downloadCanvasAsImage, withDesktopExportLayout } from "@/utils/imageExport";
-import { HERO_DICT, HeroFillInfo, legacycolor, getLineupType, LINEUP_RULES } from "@/utils/HeroList";
+import { isSameGameValue } from "@/utils/gameValue.js";
+
 import {
-  getLastSaturday,
-  formatTimestamp,
-  parseBattleResult,
-  parseAttackType,
-  formatBattleRecordsForExport,
-  copyToClipboard
-} from '@/utils/clubBattleUtils'
+  getLineupType,
+  HERO_DICT,
+  HeroFillInfo,
+  legacycolor,
+  LINEUP_RULES,
+} from "@/utils/HeroList";
+import { downloadCanvasAsImage } from "@/utils/imageExport";
 const message = useMessage();
-
-const duelModalStyle = {
-  width: "min(800px, calc(100vw - 24px))",
-  maxWidth: "calc(100vw - 24px)",
-};
-
-const heroModalStyle = {
-  width: "min(600px, calc(100vw - 24px))",
-  maxWidth: "calc(100vw - 24px)",
-};
-
 const tokenStore = useTokenStore();
 const info = computed(() => tokenStore.gameData?.legionInfo || null);
 const club = computed(() => info.value?.info || null);
@@ -685,10 +646,10 @@ const getLastSunday = () => {
 const formatPower = (power) => {
   if (!power) return "0";
   if (power >= 100000000) {
-    return (power / 100000000).toFixed(1) + "亿";
+    return `${(power / 100000000).toFixed(1)}亿`;
   }
   if (power >= 10000) {
-    return (power / 10000).toFixed(1) + "万";
+    return `${(power / 10000).toFixed(1)}万`;
   }
   return power.toString();
 };
@@ -700,12 +661,12 @@ const disabledDate = (ts) => {
 };
 
 const formatDateToShort = (dateStr) => {
-  if (!dateStr) return ''
-  const parts = dateStr.split('/')
-  if (parts.length !== 3) return dateStr
-  const [year, month, day] = parts
-  return year.slice(2) + month + day
-}
+  if (!dateStr) return "";
+  const parts = dateStr.split("/");
+  if (parts.length !== 3) return dateStr;
+  const [year, month, day] = parts;
+  return year.slice(2) + month + day;
+};
 
 // Helper: Check if Sunday 18:00 - 20:30
 const isSundayBattleTime = () => {
@@ -714,51 +675,17 @@ const isSundayBattleTime = () => {
   const hour = now.getHours();
   const minute = now.getMinutes();
   return (
-    day === 0 &&
-    ((hour >= 18 && hour < 20) || (hour === 20 && minute <= 30))
+    day === 0 && ((hour >= 18 && hour < 20) || (hour === 20 && minute <= 30))
   );
 };
 
 // Helper: Check if date string is today
-const isToday = (dateStr) => {
-  if (!dateStr) return false;
-  const today = new Date();
-  const y = today.getFullYear();
-  const m = String(today.getMonth() + 1).padStart(2, "0");
-  const d = String(today.getDate()).padStart(2, "0");
-  return dateStr === `${y}-${m}-${d}`;
-};
 
 // State
 const loading = ref(false);
 const battleInfo = ref(null); // Opponent Club Info
 const opponentMembers = ref([]);
-const expandedMembers = ref(new Set());
 const queryDate = ref(getLastSunday());
-
-const toggleMemberExpand = (memberId) => {
-  const next = new Set(expandedMembers.value);
-  if (next.has(memberId)) {
-    next.delete(memberId);
-  } else {
-    next.add(memberId);
-  }
-  expandedMembers.value = next;
-};
-
-const isMemberExpanded = (memberId) => expandedMembers.value.has(memberId);
-
-const getLineupColorProps = (type) => {
-  const rule = LINEUP_RULES.find((r) => r.name === type);
-  return rule?.colorProps || { color: "#f5f5f5", textColor: "#666" };
-};
-
-const handleImageError = (e) => {
-  if (e?.target) {
-    e.target.style.display = "none";
-  }
-};
-
 
 // 新增查询对手相关状态
 const queryLoading = ref(false);
@@ -823,7 +750,7 @@ const getEquipment = (equipment) => {
     //遍历每件装备的属性
     Object.values(equ.quenches).forEach((item) => {
       holeCount++;
-      if (item.colorId == 6) {
+      if (isSameGameValue(item.colorId, 6)) {
         redCount++;
       }
     });
@@ -857,8 +784,8 @@ const getHeroInfo = (heroObj) => {
       // 跳过无效英雄数据
       if (!hero) return;
 
-      let heroInfo = HERO_DICT[hero.heroId] || {};
-      let equipmentInfo = hero.equipment
+      const heroInfo = HERO_DICT[hero.heroId] || {};
+      const equipmentInfo = hero.equipment
         ? getEquipment(hero.equipment)
         : { redCount: 0, holeCount: 0 };
 
@@ -866,13 +793,13 @@ const getHeroInfo = (heroObj) => {
       const heroId = hero.heroId || `unknown_${index}`;
       const heroName = hero.heroName || heroInfo.name || `未知武将_${index}`;
 
-      let tempObj = {
-        heroId: heroId, //英雄ID
+      const tempObj = {
+        heroId, //英雄ID
         artifactId: hero.artifactId || "", //英雄装备ID，用于匹配鱼灵信息
         power: hero.power || 0, //英雄战力
         star: hero.star || 0, //英雄星级
         equipment: hero.equipment, //英雄具体孔数和红数
-        heroName: heroName, //英雄姓名
+        heroName, //英雄姓名
         heroAvate: hero.heroAvate || heroInfo.avatar || "",
         level: hero.level || 0, //英雄等级
         hole: equipmentInfo.holeCount, //英雄开孔数量
@@ -902,8 +829,8 @@ const getHeroInfo = (heroObj) => {
 
 // 验证切磋次数
 const validateFightCount = (value) => {
-  const num = parseInt(value);
-  isFightCountValid.value = !isNaN(num) && num >= 1 && num <= 100;
+  const num = Number.parseInt(value);
+  isFightCountValid.value = !Number.isNaN(+num) && num >= 1 && num <= 100;
 };
 
 // 重置切磋结果
@@ -975,7 +902,7 @@ const fetchTargetInfo = async (roleId) => {
         bottleType: 0,
         includeBottleTeam: false,
         isSearch: false,
-        roleId: roleId,
+        roleId,
         includeHero: true,
         includeHeroDetail: true,
         includePearl: true,
@@ -1044,11 +971,11 @@ const fetchTargetInfo = async (roleId) => {
       currentRedDrum: roleRedQuench,
       maxRedDrum: roleMaxRed,
       // 总红数和总开孔数
-      totalRedCount: totalRedCount,
-      totalHoleCount: totalHoleCount,
+      totalRedCount,
+      totalHoleCount,
       // 俱乐部红淬数据
-      legionRedQuench: legionRedQuench,
-      legionMaxRed: legionMaxRed,
+      legionRedQuench,
+      legionMaxRed,
       // 英雄列表
       heroList: heroAndholdAndRed.heroList,
       legacy: result.roleInfo.legacy?.color || 0, // 功法等级
@@ -1066,15 +993,6 @@ const fetchTargetInfo = async (roleId) => {
 };
 
 // 车头头像点击处理
-const handleHeroClick = (hero) => {
-  if (hero.id && !queryLoading.value) {
-    message.info(`正在查询车头信息: ${hero.name}`);
-    fetchTargetInfo(hero.id);
-  } else if (!hero.id) {
-    message.error("车头ID不存在，无法查询信息");
-    console.error("车头ID不存在", hero);
-  }
-};
 
 // 切磋功能处理 - 支持连续切磋
 const handleDuel = async () => {
@@ -1087,7 +1005,7 @@ const handleDuel = async () => {
     return;
   }
 
-  const totalCount = parseInt(fightCount.value);
+  const totalCount = Number.parseInt(fightCount.value);
   message.info(`开始连续切磋: ${playerInfo.value.name}，共${totalCount}次`);
 
   if (!tokenStore.selectedToken) {
@@ -1125,7 +1043,7 @@ const handleDuel = async () => {
   try {
     let winCount = 0;
     let lossCount = 0;
-    let resultCount = []; // 存储每场战斗的详细结果
+    const resultCount = []; // 存储每场战斗的详细结果
 
     // 重置掉将统计
     dieStats.ourDieHeroGameCount = 0;
@@ -1155,7 +1073,7 @@ const handleDuel = async () => {
         // 检查我方掉将情况
         if (result.battleData.result?.sponsor?.teamInfo) {
           result.battleData.result.sponsor.teamInfo.forEach((item) => {
-            if (item.hp == 0) {
+            if (isSameGameValue(item.hp, 0)) {
               leftCount++;
             }
           });
@@ -1164,7 +1082,7 @@ const handleDuel = async () => {
         // 检查敌方掉将情况
         if (result.battleData.result?.accept?.teamInfo) {
           result.battleData.result.accept.teamInfo.forEach((item) => {
-            if (item.hp == 0) {
+            if (isSameGameValue(item.hp, 0)) {
               rightCount++;
             }
           });
@@ -1232,8 +1150,6 @@ const handleDuel = async () => {
   }
 };
 
-
-
 // Columns Definition
 const columns = [
   {
@@ -1261,7 +1177,7 @@ const columns = [
         {
           class: "member-avatar-placeholder-cell",
         },
-        row.name?.charAt(0) || "?"
+        row.name?.charAt(0) || "?",
       );
     },
   },
@@ -1281,7 +1197,7 @@ const columns = [
           },
           onClick: () => fetchTargetInfo(row.id),
         },
-        row.name
+        row.name,
       );
     },
   },
@@ -1316,7 +1232,9 @@ const columns = [
 
         // 四圣等级 (绿色)
         if (hero.HolyBeast) {
-          nodes.push(h("span", { style: { color: "#52c41a" } }, `[${hero.HBlevel}]`));
+          nodes.push(
+            h("span", { style: { color: "#52c41a" } }, `[${hero.HBlevel}]`),
+          );
         }
 
         // 分隔符
@@ -1345,7 +1263,7 @@ const columns = [
       return h(
         NTag,
         { color: colorProps, size: "small", bordered: false },
-        { default: () => type }
+        { default: () => type },
       );
     },
   },
@@ -1353,13 +1271,13 @@ const columns = [
 
 //日期选择时调用查询战绩方法
 const fetchBattleRecordsByDate = (val) => {
-  if (undefined != val) {
-    queryDate.value = val
+  if (!isSameGameValue(undefined, val)) {
+    queryDate.value = val;
   } else {
     queryDate.value = getLastSunday();
   }
   fetchBattleInfo();
-}
+};
 
 // Fetch Data
 const fetchBattleInfo = async () => {
@@ -1381,7 +1299,6 @@ const fetchBattleInfo = async () => {
     let opponentLegionId;
     let ownLegionId;
     let memberIds = [];
-    let killRes;
     const shortDate = formatDateToShort(queryDate.value);
 
     // Time-based Logic
@@ -1392,7 +1309,7 @@ const fetchBattleInfo = async () => {
         tokenId,
         "legion_getpayloadbf",
         {},
-        10000
+        10000,
       );
       if (!res || !res.legions) {
         message.error("未获取到战场信息");
@@ -1411,11 +1328,11 @@ const fetchBattleInfo = async () => {
     } else {
       // Other times: Use legion_getpayloadrecord + legion_getpayloadkillrecord
       // 1. Get Task (for own ID reference, though not strictly needed if we trust the map)
-      const taskRes = await tokenStore.sendMessageWithPromise(
+      await tokenStore.sendMessageWithPromise(
         tokenId,
         "legion_getpayloadtask",
         {},
-        10000
+        10000,
       );
 
       // 2. Get Record Map
@@ -1424,7 +1341,7 @@ const fetchBattleInfo = async () => {
         tokenId,
         "legion_getpayloadrecord",
         {},
-        10000
+        10000,
       );
       if (!res || !res.enemyLegionMap) {
         message.warning("未获取到历史对战记录");
@@ -1445,32 +1362,30 @@ const fetchBattleInfo = async () => {
       }
     }
 
-
-    killRes = await tokenStore.sendMessageWithPromise(
+    const killRes = await tokenStore.sendMessageWithPromise(
       tokenId,
       "legion_getpayloadkillrecord",
       { date: shortDate },
-      10000
+      10000,
     );
 
     if (killRes && killRes.recordsMap && killRes.recordsMap[opponentLegionId]) {
       const records = killRes.recordsMap[opponentLegionId];
-      memberIds = records.map(r => r.roleInfo.roleId);
+      memberIds = records.map((r) => r.roleInfo.roleId);
     }
-
 
     // Get Opponent Club Details (Name, Logo, etc.)
     const ownLegionIdInfo = await tokenStore.sendMessageWithPromise(
       tokenId,
       "legion_getinfobyid",
       { legionId: ownLegionId },
-      10000
+      10000,
     );
     const clubInfoRes = await tokenStore.sendMessageWithPromise(
       tokenId,
       "legion_getinfobyid",
       { legionId: opponentLegionId },
-      10000
+      10000,
     );
 
     if (!clubInfoRes || !clubInfoRes.legionData) {
@@ -1482,27 +1397,27 @@ const fetchBattleInfo = async () => {
     battleInfo.value = {
       ownClub: {
         id: ownLegionId,
-        name: ownLegionIdInfo?.legionData?.name || '我方俱乐部',
+        name: ownLegionIdInfo?.legionData?.name || "我方俱乐部",
         level: ownLegionIdInfo?.legionData?.level || 0,
         power: ownLegionIdInfo?.legionData?.power || 0,
-        serverId: ownLegionIdInfo?.legionData?.serverId || '',
-        logo: ownLegionIdInfo?.legionData?.logo || '',
+        serverId: ownLegionIdInfo?.legionData?.serverId || "",
+        logo: ownLegionIdInfo?.legionData?.logo || "",
         quenchNum: ownLegionIdInfo?.legionData?.quenchNum || 0,
-        announcement: ownLegionIdInfo?.legionData?.announcement || '',
+        announcement: ownLegionIdInfo?.legionData?.announcement || "",
         memberCount: killRes.recordsMap[ownLegionId]?.length || 0,
       },
       opponentClub: {
         id: opponentLegionId,
-        name: clubInfoRes?.legionData?.name || '敌方俱乐部',
+        name: clubInfoRes?.legionData?.name || "敌方俱乐部",
         level: clubInfoRes?.legionData?.level || 0,
         power: clubInfoRes?.legionData?.power || 0,
-        serverId: clubInfoRes?.legionData?.serverId || '',
-        logo: clubInfoRes?.legionData?.logo || '',
+        serverId: clubInfoRes?.legionData?.serverId || "",
+        logo: clubInfoRes?.legionData?.logo || "",
         quenchNum: clubInfoRes?.legionData?.quenchNum || 0,
-        announcement: clubInfoRes?.legionData?.announcement || '',
+        announcement: clubInfoRes?.legionData?.announcement || "",
         memberCount: killRes.recordsMap[opponentLegionId]?.length || 0,
-      }
-    }
+      },
+    };
 
     // Get Members List
     // If we didn't get memberIds from killrecord (e.g. Live mode or empty kill record), fallback to club info
@@ -1512,7 +1427,6 @@ const fetchBattleInfo = async () => {
     }
 
     const totalMembers = memberIds.length;
-    let processedCount = 0;
 
     // Fetch details for each member
     // We'll process them in chunks to avoid overwhelming the server/client
@@ -1525,7 +1439,7 @@ const fetchBattleInfo = async () => {
             tokenId,
             "rank_getroleinfo",
             {
-              roleId: parseInt(roleId),
+              roleId: Number.parseInt(roleId),
               includeBottleTeam: false,
               isSearch: false, // Need equipment for red count
               bottleType: 0,
@@ -1533,7 +1447,7 @@ const fetchBattleInfo = async () => {
               includeHeroDetail: true,
               includePearl: true,
             },
-            5000
+            5000,
           );
 
           if (roleRes && roleRes.roleInfo) {
@@ -1578,7 +1492,7 @@ const fetchBattleInfo = async () => {
               power: roleRes.roleInfo.power,
               legacy: roleRes.roleInfo.legacy?.color || 0,
               redQuench: totalRed,
-              heroList: heroList,
+              heroList,
               lineupType: getLineupType(heroList),
             };
           }
@@ -1617,11 +1531,8 @@ const handleExportImage = async () => {
   }
 
   // 获取 table-container
-  const tableContainer =
-    exportDom.value.querySelector(".table-desktop .n-data-table") ||
-    exportDom.value.querySelector(".mobile-card-list");
+  const tableContainer = exportDom.value.querySelector(".n-data-table");
   // 保存滚动位置
-  const scrollTop = tableContainer ? tableContainer.scrollTop : 0;
 
   try {
     message.loading("正在生成图片，请稍候...");
@@ -1630,11 +1541,14 @@ const handleExportImage = async () => {
     // 对于 n-data-table，我们需要处理它的内部滚动容器
     if (tableContainer) {
       // 尝试找到 n-data-table 的滚动容器
-      const scrollContainer = tableContainer.querySelector('.n-data-table-base-table-body');
+      const scrollContainer = tableContainer.querySelector(
+        ".n-data-table-base-table-body",
+      );
       if (scrollContainer) {
         // 保存原始样式
         scrollContainer.dataset.originalHeight = scrollContainer.style.height;
-        scrollContainer.dataset.originalOverflow = scrollContainer.style.overflow;
+        scrollContainer.dataset.originalOverflow =
+          scrollContainer.style.overflow;
 
         // 强制展开
         scrollContainer.style.height = "auto";
@@ -1643,8 +1557,6 @@ const handleExportImage = async () => {
     }
 
     // 调整外层容器
-    const originalHeight = exportDom.value.style.height;
-    const originalOverflow = exportDom.value.style.overflow;
     exportDom.value.style.height = "auto";
     exportDom.value.style.overflow = "visible";
 
@@ -1652,13 +1564,13 @@ const handleExportImage = async () => {
     await new Promise((resolve) => setTimeout(resolve, 500));
 
     // 5. 用html2canvas渲染DOM为Canvas
-    const canvas = await withDesktopExportLayout(exportDom.value, () => html2canvas(exportDom.value, {
+    const canvas = await html2canvas(exportDom.value, {
       scale: 2, // 放大2倍，解决图片模糊问题
       useCORS: true, // 允许跨域图片
       backgroundColor: "#ffffff", // 避免透明背景
       logging: false, // 关闭控制台日志
       allowTaint: true, // 允许跨域图片污染画布
-    }));
+    });
 
     // 6. Canvas转图片链接并下载
     const filename = `蟠桃园敌方信息_${queryDate.value.replace(/\//g, "-")}.png`;
@@ -1674,18 +1586,21 @@ const handleExportImage = async () => {
     exportDom.value.style.overflow = "";
 
     if (tableContainer) {
-      const scrollContainer = tableContainer.querySelector('.n-data-table-base-table-body');
+      const scrollContainer = tableContainer.querySelector(
+        ".n-data-table-base-table-body",
+      );
       if (scrollContainer) {
         if (scrollContainer.dataset.originalHeight) {
           scrollContainer.style.height = scrollContainer.dataset.originalHeight;
         } else {
-          scrollContainer.style.removeProperty('height');
+          scrollContainer.style.removeProperty("height");
         }
 
         if (scrollContainer.dataset.originalOverflow) {
-          scrollContainer.style.overflow = scrollContainer.dataset.originalOverflow;
+          scrollContainer.style.overflow =
+            scrollContainer.dataset.originalOverflow;
         } else {
-          scrollContainer.style.removeProperty('overflow');
+          scrollContainer.style.removeProperty("overflow");
         }
 
         delete scrollContainer.dataset.originalHeight;
@@ -1696,205 +1611,134 @@ const handleExportImage = async () => {
 };
 
 onMounted(() => {
-  queryDate.value = getLastSunday()
-  fetchBattleInfo()
+  queryDate.value = getLastSunday();
+  fetchBattleInfo();
 });
 </script>
 
 <style scoped lang="scss">
-.peach-container {
-  padding: var(--spacing-sm);
+.peach-info-card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 16px;
+  min-height: 400px;
   height: 100%;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
 }
 
-.peach-card {
-  background: var(--bg-primary);
-  border-radius: var(--border-radius-large);
-  box-shadow: var(--shadow-light);
-  overflow: hidden;
+.toolbar {
   display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 0 8px;
+  flex-shrink: 0;
+
+  .left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .title {
+      font-size: 14px;
+      color: #666;
+    }
+  }
+}
+
+.main-title {
+  text-align: center;
+  margin: 0 0 16px 0;
+  font-size: 20px;
+  font-weight: bold;
+  color: #333;
 }
 
 .header-section {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--spacing-lg);
-  background: linear-gradient(135deg, #fff5f5 0%, #fff 100%);
-  border-bottom: 1px solid var(--border-light);
-  flex-shrink: 0;
-
-  .header-left {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-md);
-  }
-
-  .header-icon {
-    width: 40px;
-    height: 40px;
-    object-fit: contain;
-    border-radius: var(--border-radius-md);
-    background: var(--bg-secondary);
-    padding: var(--spacing-xs);
-    box-sizing: border-box;
-  }
-
-  .header-title {
-    h2 {
-      margin: 0;
-      font-size: var(--font-size-xl);
-      font-weight: var(--font-weight-bold);
-      color: var(--text-primary);
-    }
-
-    p {
-      margin: var(--spacing-xs) 0 0 0;
-      font-size: var(--font-size-sm);
-      color: var(--text-secondary);
-    }
-  }
-
-  .stats-section {
-    display: flex;
-    gap: var(--spacing-md);
-    align-items: center;
-    flex-wrap: wrap;
-
-    .stat-item {
-      display: flex;
-      align-items: center;
-      gap: var(--spacing-xs);
-
-      .stat-label {
-        font-size: var(--font-size-sm);
-        color: var(--text-secondary);
-      }
-    }
-  }
-}
-
-.function-section {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--spacing-md) var(--spacing-lg);
-  background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-light);
-  flex-shrink: 0;
-
-  .function-right {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-sm);
-    flex-wrap: wrap;
-    margin-left: auto;
-  }
-
-  .action-btn {
-    white-space: nowrap;
-  }
-}
-
-.table-content {
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg-primary);
-
-  .mobile-card-list {
-    display: none;
-  }
-}
-
-.battle-vs-section {
-  flex-shrink: 0;
-  padding: var(--spacing-md) var(--spacing-lg);
-  background: linear-gradient(135deg, #fff0f6 0%, #fff5f5 50%, #fff 100%);
-  border-bottom: 1px solid #ffccc7;
-}
-
-.battle-vs-title {
-  margin: 0 0 var(--spacing-md);
   text-align: center;
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-bold);
-  color: var(--text-primary);
+  margin-bottom: 20px;
+  background: linear-gradient(to bottom, #fff5f5, #fff);
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid #ffccc7;
+  flex-shrink: 0;
 }
 
-.battle-vs-cards {
+.club-vs-container {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: var(--spacing-md);
+  gap: 20px;
+  margin-bottom: 10px;
+  width: 100%;
 }
 
-.vs-club-card {
+.club-info {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-md);
-  background: var(--bg-primary);
-  border-radius: var(--border-radius-medium);
-  border: 1px solid var(--border-light);
+  gap: 8px;
+}
+
+.club-info.own {
+  justify-self: end;
+}
+
+.club-info.opponent {
+  justify-self: start;
+}
+
+.club-logo {
+  border: 4px solid #fff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+  cursor: default;
+
+  &:hover {
+    transform: scale(1.1);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    border-color: #1890ff;
+  }
+}
+
+.club-details {
   text-align: center;
-
-  &.own {
-    border-color: #91caff;
-    background: linear-gradient(180deg, #e6f4ff 0%, #fff 100%);
-  }
-
-  &.opponent {
-    border-color: #ffccc7;
-    background: linear-gradient(180deg, #fff1f0 0%, #fff 100%);
-  }
 }
 
-.vs-club-name {
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-bold);
-  color: var(--text-primary);
-  line-height: 1.3;
+.club-name {
+  font-size: 18px;
+  font-weight: bold;
+  color: #333;
 }
 
-.vs-club-meta {
-  font-size: var(--font-size-sm);
+.club-stats {
+  font-size: 14px;
   color: #ff4d4f;
-}
 
-.vs-club-notice {
-  margin: 0;
-  font-size: var(--font-size-xs);
-  color: var(--text-secondary);
-  line-height: 1.4;
-  word-break: break-all;
-  max-height: 3.6em;
-  overflow: hidden;
-}
-
-.vs-divider {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  span {
-    font-size: 24px;
-    font-weight: 900;
-    font-style: italic;
-    color: #ff7875;
-    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.08);
+  &.announcement {
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-width: 300px;
+    line-height: 1.5;
   }
+}
+
+.vs-badge {
+  font-size: 32px;
+  font-weight: 900;
+  color: #ff7875;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+  font-style: italic;
+}
+
+.battle-title {
+  font-size: 16px;
+  color: #666;
+  margin-top: 10px;
+  font-weight: bold;
 }
 
 .loading-state,
@@ -1902,46 +1746,25 @@ onMounted(() => {
   display: flex;
   justify-content: center;
   align-items: center;
-  flex: 1;
-  min-height: 200px;
+  height: 300px;
 }
 
-.members-container {
+.members-table {
+  margin-top: 20px;
   flex: 1;
-  min-height: 0;
-  min-width: 0;
+  overflow: hidden;
+  /* Use NDataTable's scroll or auto here */
   display: flex;
   flex-direction: column;
-  overflow: hidden;
 }
 
-.members-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--spacing-sm) var(--spacing-md);
-  background: linear-gradient(135deg, #eb2f96 0%, #722ed1 100%);
-  color: #fff;
-  flex-shrink: 0;
-}
-
-.members-section-title {
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-bold);
-}
-
-.members-section-count {
-  font-size: var(--font-size-sm);
-  background: rgba(255, 255, 255, 0.2);
-  padding: 2px 10px;
-  border-radius: 12px;
-}
-
-.table-desktop {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: var(--spacing-sm);
+.table-title {
+  font-size: 16px;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 10px;
+  padding-left: 8px;
+  border-left: 4px solid #1890ff;
 }
 
 :deep(.n-data-table) {
@@ -1959,15 +1782,22 @@ onMounted(() => {
   border-radius: 50% !important;
   object-fit: cover;
   border: 2px solid #eee;
+  transition: all 0.2s;
   display: block;
   margin: 0 auto;
+
+  &:hover {
+    transform: scale(1.2);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    border-color: #1890ff;
+  }
 }
 
 :deep(.member-avatar-placeholder-cell) {
   width: 32px;
   height: 32px;
   border-radius: 50% !important;
-  background: linear-gradient(135deg, #eb2f96 0%, #722ed1 100%);
+  background: linear-gradient(135deg, #1890ff 0%, #69c0ff 100%);
   color: white;
   display: flex;
   align-items: center;
@@ -1976,263 +1806,6 @@ onMounted(() => {
   font-weight: bold;
   border: 2px solid #eee;
   margin: 0 auto;
-}
-
-@media (max-width: 1024px) {
-  .peach-container {
-    padding: var(--spacing-xs);
-    height: auto;
-    overflow: visible;
-  }
-
-  .peach-card {
-    height: auto;
-    overflow: visible;
-  }
-
-  .table-content {
-    flex: none;
-    overflow: visible;
-  }
-
-  .header-section {
-    padding: var(--spacing-sm) var(--spacing-md);
-    flex-wrap: wrap;
-    gap: var(--spacing-sm);
-
-    .header-title p {
-      display: none;
-    }
-
-    .stats-section .stat-item .stat-label {
-      display: none;
-    }
-  }
-
-  .function-section {
-    padding: var(--spacing-xs) var(--spacing-sm);
-
-    .function-right {
-      width: 100%;
-
-      .action-btn {
-        flex: 1;
-        justify-content: center;
-      }
-    }
-  }
-
-  .battle-vs-cards {
-    grid-template-columns: 1fr;
-    gap: var(--spacing-sm);
-  }
-
-  .vs-divider span {
-    font-size: 20px;
-  }
-
-  .members-container {
-    flex: none;
-    overflow: visible;
-  }
-
-  .table-content .table-desktop {
-    display: none;
-  }
-
-  .table-content .mobile-card-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 8px var(--spacing-sm) 12px;
-  }
-
-  .m-card {
-    background: var(--bg-primary);
-    border: 1px solid var(--border-light);
-    border-radius: 14px;
-    overflow: hidden;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  }
-
-  .m-card__summary {
-    display: grid;
-    grid-template-columns: 32px 44px 1fr 24px;
-    gap: 10px;
-    align-items: center;
-    width: 100%;
-    padding: 12px;
-    border: none;
-    background: transparent;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .m-card__rank {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .m-rank-num {
-    font-size: 14px;
-    font-weight: bold;
-    color: var(--text-secondary);
-  }
-
-  .m-card__avatar {
-    .member-avatar,
-    .member-avatar-placeholder {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      object-fit: cover;
-    }
-
-    .member-avatar-placeholder {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: linear-gradient(135deg, #eb2f96, #722ed1);
-      color: #fff;
-      font-weight: bold;
-      font-size: 16px;
-    }
-  }
-
-  .m-card__main {
-    min-width: 0;
-  }
-
-  .m-card__title {
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin-bottom: 4px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .m-card__title--link {
-    border: none;
-    background: none;
-    padding: 0;
-    text-align: left;
-    color: #1890ff;
-    cursor: pointer;
-    width: 100%;
-  }
-
-  .m-card__chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-
-  .m-card__chevron {
-    color: var(--text-tertiary);
-  }
-
-  .m-card__stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    background: var(--border-light);
-    border-top: 1px solid var(--border-light);
-  }
-
-  .m-stat {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 8px 4px;
-    background: var(--bg-secondary);
-    gap: 2px;
-  }
-
-  .m-stat__label {
-    font-size: 11px;
-    color: var(--text-tertiary);
-  }
-
-  .m-stat__value {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-primary);
-
-    &--red {
-      color: #ff4d4f;
-    }
-  }
-
-  .m-card__detail {
-    padding: 12px;
-    border-top: 1px solid var(--border-light);
-    background: var(--bg-secondary);
-    animation: m-card-expand 0.2s ease;
-  }
-
-  .m-card__detail-title {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-secondary);
-    margin-bottom: 8px;
-  }
-
-  .m-hero-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-bottom: 10px;
-  }
-
-  .m-hero-item {
-    padding: 8px 10px;
-    background: var(--bg-primary);
-    border-radius: 8px;
-    border: 1px solid var(--border-light);
-  }
-
-  .m-hero-item__name {
-    font-size: 13px;
-    font-weight: 600;
-    color: #40a9ff;
-    margin-bottom: 4px;
-  }
-
-  .m-hero-item__meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    font-size: 11px;
-    color: var(--text-secondary);
-  }
-
-  .m-hero-item__red {
-    color: #ff4d4f;
-    font-weight: 600;
-  }
-
-  .m-hero-item__hb {
-    color: #52c41a;
-    font-weight: 600;
-  }
-
-  .m-card__action {
-    width: 100%;
-  }
-
-  @keyframes m-card-expand {
-    from {
-      opacity: 0;
-      transform: translateY(-4px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
 }
 
 // 模态框样式

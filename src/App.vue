@@ -15,8 +15,8 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted } from "vue";
 import { darkTheme } from "naive-ui";
+import { computed, onMounted, onUnmounted } from "vue";
 import { useTheme } from "@/composables/useTheme";
 
 const { isDark, initTheme, setupSystemThemeListener, updateReactiveState } =
@@ -205,9 +205,6 @@ body[data-theme="dark"] .n-popover-container {
 
 #app {
   min-height: 100vh;
-  min-height: 100dvh;
-  max-width: 100%;
-  overflow-x: clip;
   background: var(--app-background);
   color: var(--text-color);
   transition:
@@ -224,9 +221,7 @@ body[data-theme="dark"] .n-popover-container {
 
 html,
 body {
-  min-height: 100%;
-  max-width: 100%;
-  overflow-x: clip;
+  height: 100%;
   font-family:
     "SF Pro Display",
     -apple-system,

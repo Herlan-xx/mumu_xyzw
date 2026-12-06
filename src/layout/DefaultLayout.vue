@@ -51,6 +51,16 @@
             <span>批量日常</span>
           </router-link>
           <router-link
+            to="/admin/PushingLevels"
+            class="nav-item"
+            active-class="active"
+          >
+            <n-icon>
+              <ArrowUpCircle />
+            </n-icon>
+            <span>主线推关</span>
+          </router-link>
+          <router-link
             to="/admin/message-test"
             class="nav-item"
             active-class="active"
@@ -60,7 +70,23 @@
             </n-icon>
             <span>消息测试</span>
           </router-link>
-          <router-link to="/admin/legion-war" class="nav-item" active-class="active"  v-if="isNowInLegionWarTime()" >
+          <!-- Full backup / restore entry -->
+          <router-link
+            to="/admin/backup"
+            class="nav-item"
+            active-class="active"
+          >
+            <n-icon>
+              <Archive />
+            </n-icon>
+            <span>备份恢复</span>
+          </router-link>
+          <router-link
+            to="/admin/legion-war"
+            class="nav-item"
+            active-class="active"
+            v-if="isNowInLegionWarTime()"
+          >
             <n-icon>
               <LockOpen />
             </n-icon>
@@ -92,13 +118,10 @@
     </nav>
     <n-drawer
       v-model:show="isMobileMenuOpen"
-      placement="bottom"
-      :height="'auto'"
-      :style="{ maxHeight: '70vh' }"
+      placement="left"
+      style="width: 260px"
     >
       <div class="drawer-menu">
-        <div class="drawer-handle" />
-        <p class="drawer-title">更多功能</p>
         <router-link
           to="/admin/dashboard"
           class="drawer-item"
@@ -150,6 +173,16 @@
           <span>批量日常</span>
         </router-link>
         <router-link
+          to="/admin/PushingLevels"
+          class="drawer-item"
+          @click="isMobileMenuOpen = false"
+        >
+          <n-icon>
+            <ArrowUpCircle />
+          </n-icon>
+          <span>主线推关</span>
+        </router-link>
+        <router-link
           to="/admin/message-test"
           class="drawer-item"
           @click="isMobileMenuOpen = false"
@@ -160,11 +193,20 @@
           <span>消息测试</span>
         </router-link>
         <router-link
-          to="/admin/legion-war"
+          to="/admin/backup"
           class="drawer-item"
+          @click="isMobileMenuOpen = false"
+        >
+          <n-icon>
+            <Archive />
+          </n-icon>
+          <span>备份恢复</span>
+        </router-link>
+        <router-link
+          to="/admin/legion-war"
+          class="nav-item"
           active-class="active"
           v-if="isNowInLegionWarTime()"
-          @click="isMobileMenuOpen = false"
         >
           <n-icon>
             <LockOpen />
@@ -183,76 +225,33 @@
         </router-link>
       </div>
     </n-drawer>
-
     <div class="main">
       <router-view />
     </div>
-
-    <!-- 手机底部导航：拇指热区 -->
-    <nav class="mobile-bottom-nav" aria-label="主导航">
-      <router-link
-        to="/admin/dashboard"
-        class="bottom-nav-item"
-        active-class="active"
-      >
-        <n-icon size="22"><Home /></n-icon>
-        <span>首页</span>
-      </router-link>
-      <router-link
-        to="/admin/game-features"
-        class="bottom-nav-item"
-        active-class="active"
-      >
-        <n-icon size="22"><Cube /></n-icon>
-        <span>游戏</span>
-      </router-link>
-      <router-link to="/tokens" class="bottom-nav-item" active-class="active">
-        <n-icon size="22"><PersonCircle /></n-icon>
-        <span>Token</span>
-      </router-link>
-      <router-link
-        to="/admin/batch-daily-tasks"
-        class="bottom-nav-item"
-        active-class="active"
-      >
-        <n-icon size="22"><Layers /></n-icon>
-        <span>批量</span>
-      </router-link>
-      <button
-        type="button"
-        class="bottom-nav-item"
-        @click="isMobileMenuOpen = true"
-      >
-        <n-icon size="22"><Menu /></n-icon>
-        <span>更多</span>
-      </button>
-    </nav>
   </div>
 </template>
 
 <script setup>
 import {
-  useTokenStore,
-  selectedToken,
-  selectedTokenId,
-} from "@/stores/tokenStore";
-import ThemeToggle from "@/components/Common/ThemeToggle.vue";
-import {
-  Home,
-  PersonCircle,
-  Cube,
-  Settings,
-  ChevronDown,
+  Archive,
+  ArrowUpCircle,
   ChatbubbleEllipsesSharp,
-  LockClosedSharp,LockOpen,
-  Menu,
+  ChevronDown,
+  Cube,
+  Home,
   Layers,
+  LockOpen,
+  Menu,
+  PersonCircle,
+  Settings,
 } from "@vicons/ionicons5";
+import { useMessage } from "naive-ui";
+import { ref } from "vue";
 
-import { useRouter } from 'vue-router'
-import { useMessage } from 'naive-ui'
-import { ref } from 'vue'
-import { isNowInLegionWarTime } from '@/utils/clubBattleUtils'
+import { useRouter } from "vue-router";
+import ThemeToggle from "@/components/Common/ThemeToggle.vue";
+import { selectedToken, useTokenStore } from "@/stores/tokenStore";
+import { isNowInLegionWarTime } from "@/utils/clubBattleUtils";
 
 const tokenStore = useTokenStore();
 const router = useRouter();
@@ -280,12 +279,6 @@ const handleUserAction = async (key) => {
 </script>
 
 <style scoped lang="scss">
-.default-layout {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: clip;
-}
-
 // 导航栏
 .dashboard-nav {
   background: var(--bg-primary);
@@ -388,60 +381,7 @@ const handleUserAction = async (key) => {
   color: var(--text-primary);
 }
 
-.main {
-  width: 100%;
-  max-width: 100%;
-}
-
-.mobile-bottom-nav {
-  display: none;
-}
-
-.drawer-menu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-md);
-  padding-bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom, 0px));
-}
-
-.drawer-handle {
-  width: 36px;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--border-medium, #ddd);
-  margin: 0 auto 8px;
-}
-
-.drawer-title {
-  margin: 0 0 4px;
-  padding: 0 var(--spacing-md);
-  font-size: var(--font-size-sm);
-  color: var(--text-tertiary);
-}
-
-.drawer-item {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  padding: 12px var(--spacing-md);
-  border-radius: var(--border-radius-medium);
-  color: var(--text-secondary);
-  text-decoration: none;
-  min-height: 44px;
-}
-
-.drawer-item.router-link-active {
-  background: var(--primary-color-light);
-  color: var(--primary-color);
-}
-
 @media (max-width: 768px) {
-  .dashboard-nav {
-    padding: 0 var(--spacing-sm);
-    padding-top: env(safe-area-inset-top, 0px);
-  }
-
   .nav-item span {
     display: none;
   }
@@ -456,7 +396,7 @@ const handleUserAction = async (key) => {
   }
 
   .nav-container {
-    height: 52px;
+    height: 56px;
   }
 
   .brand-logo {
@@ -466,60 +406,28 @@ const handleUserAction = async (key) => {
   .brand-toggle {
     display: inline-flex;
   }
+}
 
-  .username {
-    display: none;
-  }
+.drawer-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+}
 
-  .nav-user {
-    gap: var(--spacing-xs);
-    margin-left: auto;
-  }
+.drawer-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--border-radius-medium);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
 
-  .nav-brand {
-    margin-right: var(--spacing-sm);
-  }
-
-  .main {
-    padding: 0;
-    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .mobile-bottom-nav {
-    display: flex;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: calc(var(--z-sticky, 100) + 10);
-    background: var(--bg-primary);
-    border-top: 1px solid var(--border-light);
-    padding: 4px 2px calc(4px + env(safe-area-inset-bottom, 0px));
-    justify-content: space-around;
-    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06);
-  }
-
-  .bottom-nav-item {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    min-height: 48px;
-    padding: 4px 2px;
-    border: none;
-    background: transparent;
-    color: var(--text-tertiary);
-    text-decoration: none;
-    font-size: 11px;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-
-    &.active {
-      color: var(--primary-color);
-    }
-  }
+.drawer-item.router-link-active {
+  background: var(--primary-color-light);
+  color: var(--primary-color);
 }
 
 /* 禁用样式：灰化、鼠标禁止、无hover效果 */

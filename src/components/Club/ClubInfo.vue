@@ -1,5 +1,5 @@
 <template>
-  <MyCard class="club-info" :statusClass="{ active: !!club }">
+  <MyCard class="club-info" :status-class="{ active: !!club }">
     <template #icon>
       <img src="/icons/1733492491706152.png" alt="俱乐部图标" />
     </template>
@@ -14,20 +14,22 @@
       <div v-if="!club" class="empty-club">
         <n-empty description="暂无俱乐部" />
         <div class="actions">
-          <n-button size="small" @click="refreshClub">刷新</n-button>
+          <NButton size="small" @click="refreshClub">刷新</NButton>
         </div>
       </div>
-      <div v-else>
+      <div v-else class="club-layout">
         <div class="toolbar">
-          <n-space size="small">
+          <NSpace size="small">
             <!-- 申请列表按钮 -->
-            <n-button v-if="canKick" size="small" @click="getApplyList">申请列表</n-button>
-            <n-button size="small" @click="refreshClub">刷新</n-button>
-          </n-space>
+            <NButton v-if="canKick" size="small" @click="getApplyList"
+              >申请列表</NButton
+            >
+            <NButton size="small" @click="refreshClub">刷新</NButton>
+          </NSpace>
         </div>
 
         <!-- 申请列表悬浮界面 -->
-        <n-modal
+        <NModal
           v-model:show="showApplyList"
           title="俱乐部申请列表"
           :mask-closable="true"
@@ -36,27 +38,31 @@
           preset="card"
           :show-footer="false"
           :style="{ width: '700px', maxHeight: '80vh' }"
-          :content-style="{ padding: '0', maxHeight: 'calc(80vh - 60px)', overflow: 'auto' }"
+          :content-style="{
+            padding: '0',
+            maxHeight: 'calc(80vh - 60px)',
+            overflow: 'auto',
+          }"
         >
           <template #header-extra>
-            <n-space size="small">
-              <n-button
+            <NSpace size="small">
+              <NButton
                 size="small"
                 type="primary"
                 @click="approveAll"
                 :disabled="applyList.length === 0"
               >
                 一键通过
-              </n-button>
-              <n-button
+              </NButton>
+              <NButton
                 size="small"
                 type="error"
                 @click="rejectAll"
                 :disabled="applyList.length === 0"
               >
                 一键拒绝
-              </n-button>
-            </n-space>
+              </NButton>
+            </NSpace>
           </template>
           <div v-if="loadingApply" class="loading">
             <n-spin size="small" />
@@ -79,7 +85,7 @@
                 @mouseleave="hoveredItemId = null"
               >
                 <div class="apply-left">
-                  <n-avatar
+                  <NAvatar
                     :size="28"
                     :src="apply.headImg || '/icons/xiaoyugan.png'"
                   />
@@ -102,399 +108,319 @@
                   </div>
                 </div>
                 <div class="apply-right">
-                  <n-space size="small">
-                    <n-button
+                  <NSpace size="small">
+                    <NButton
                       size="tiny"
                       type="primary"
                       @click="approveApply(apply.roleId)"
                     >
                       通过
-                    </n-button>
-                    <n-button size="tiny" @click="rejectApply(apply.roleId)">
+                    </NButton>
+                    <NButton size="tiny" @click="rejectApply(apply.roleId)">
                       拒绝
-                    </n-button>
-                  </n-space>
+                    </NButton>
+                  </NSpace>
                 </div>
               </div>
             </div>
           </div>
-        </n-modal>
+        </NModal>
 
-        <n-tabs v-model:value="activeTab" type="line" animated>
-          <n-tab-pane name="overview" tab="概览" display-directive="show:lazy">
-            <div class="overview">
-              <n-grid x-gap="12" y-gap="12" cols="2" item-responsive>
-                <!-- 头部信息 -->
-                <n-gi span="2">
-                  <n-card embedded :bordered="false" content-style="padding: 16px;">
-                    <n-thing>
-                      <template #avatar>
-                        <n-avatar
-                          :size="64"
-                          :src="club.logo || '/icons/xiaoyugan.png'"
-                          style="box-shadow: 0 2px 8px rgba(0,0,0,0.1);"
-                        />
-                      </template>
-                      <template #header>
-                        <span style="font-size: 18px; font-weight: bold;">{{ club.name }}</span>
-                      </template>
-                      <template #description>
-                        <n-space size="small" style="margin-top: 4px;">
-                          <n-tag size="small" :bordered="false" type="warning">ID: {{ club.id }}</n-tag>
-                          <n-tag size="small" :bordered="false" type="info">服务器: {{ club.serverId - 27 }}</n-tag>
-                          <n-tag size="small" :bordered="false" type="success">成员: {{ memberCount }}</n-tag>
-                        </n-space>
-                      </template>
-                      <template #header-extra>
-                        <n-button
-                          size="small"
-                          :type="legionSignedIn ? 'success' : 'primary'"
-                          :secondary="legionSignedIn"
-                          @click="signInLegion"
-                          :disabled="legionSignedIn"
-                        >
-                          <template #icon>
-                            <n-icon><ShieldCheckmark /></n-icon>
-                          </template>
-                          {{ legionSignedIn ? "已签到" : "俱乐部签到" }}
-                        </n-button>
-                      </template>
-                    </n-thing>
-                  </n-card>
-                </n-gi>
-
-                <!-- 统计数据 -->
-                <n-gi>
-                  <n-card size="small" embedded :bordered="false" style="height: 100%;">
-                    <n-statistic label="战力">
-                      <template #prefix>
-                        <n-icon color="#18a058"><BarChart /></n-icon>
-                      </template>
-                      {{ formatNumber(clubOverview.power) }}
-                    </n-statistic>
-                  </n-card>
-                </n-gi>
-                <n-gi>
-                  <n-card size="small" embedded :bordered="false" style="height: 100%;">
-                    <n-statistic label="红粹">
-                      <template #prefix>
-                        <n-icon color="#d03050"><Flame /></n-icon>
-                      </template>
-                      {{ clubOverview.redQuench }}
-                    </n-statistic>
-                  </n-card>
-                </n-gi>
-                <n-gi>
-                  <n-card size="small" embedded :bordered="false" style="height: 100%;">
-                    <n-statistic label="当前BossId">
-                      <template #prefix>
-                        <n-icon color="#8a2be2"><Skull /></n-icon>
-                      </template>
-                      {{ clubOverview.currentBossId }}
-                    </n-statistic>
-                  </n-card>
-                </n-gi>
-                <n-gi>
-                  <n-card size="small" embedded :bordered="false" style="height: 100%;">
-                    <n-statistic label="Boss剩余血量">
-                      <template #prefix>
-                        <n-icon color="#f0a020"><Skull /></n-icon>
-                      </template>
-                      {{ clubOverview.currentHP }}
-                    </n-statistic>
-                  </n-card>
-                </n-gi>
-
-                <!-- Boss 击杀情况 -->
-                <n-gi span="2" v-if="clubOverview.unfoughtBosses && clubOverview.unfoughtBosses.length > 0">
-                  <n-alert type="warning" :bordered="false">
-                    <template #icon>
-                      <n-icon><Skull /></n-icon>
-                    </template>
-                    <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
-                      <div>
-                        <span style="font-weight: bold;">Boss 击杀情况</span>
-                        <div style="margin-top: 4px; font-size: 12px;">
-                          已击杀: {{ 150 - clubOverview.unfoughtBosses.length }} / 150
-                          <span style="margin-left: 12px; color: #d03050;">遗漏: {{ clubOverview.unfoughtBosses.length }}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <n-collapse arrow-placement="right" style="margin-top: 8px;">
-                      <n-collapse-item title="展开查看遗漏Boss列表" name="1">
-                        <n-space size="small" style="margin-top: 8px;">
-                          <n-tag v-for="boss in clubOverview.unfoughtBosses" :key="boss" type="error" size="small" :bordered="false">
-                            {{ boss }}
-                          </n-tag>
-                        </n-space>
-                      </n-collapse-item>
-                    </n-collapse>
-                  </n-alert>
-                </n-gi>
-
-                <!-- 公告 -->
-                <n-gi span="2" v-if="club.announcement">
-                  <n-card size="small" title="公告" embedded :bordered="false">
-                    <template #header-extra>
-                      <n-icon size="18" color="#f0a020"><Megaphone /></n-icon>
-                    </template>
-                    <div style="white-space: pre-wrap; font-size: 13px; line-height: 1.6; color: #666;">
-                      {{ club.announcement }}
-                    </div>
-                  </n-card>
-                </n-gi>
-
-                <!-- 会长 -->
-                <n-gi span="2" v-if="leader">
-                  <n-card size="small" title="会长" embedded :bordered="false">
-                    <template #header-extra>
-                      <n-icon size="18" color="#2080f0"><Person /></n-icon>
-                    </template>
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                      <n-avatar
-                        round
-                        :size="40"
-                        :src="leader.headImg || '/icons/xiaoyugan.png'"
-                        style="border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"
-                      />
-                      <div>
-                        <div style="font-weight: bold; font-size: 14px;">{{ leader.name }}</div>
-                        <div style="font-size: 12px; color: #999;">ID: {{ leader.roleId }}</div>
-                      </div>
-                    </div>
-                  </n-card>
-                </n-gi>
-              </n-grid>
-            </div>
-          </n-tab-pane>
-
-          <n-tab-pane name="members" tab="成员" display-directive="show:lazy">
-            <div class="members-panel">
-              <div v-if="!isExporting" class="members-toolbar">
-                <div class="members-toolbar-left">
-                  <span class="members-toolbar-title">俱乐部成员详情</span>
-                  <span class="members-toolbar-count">{{ topMembers.length }}人</span>
-                </div>
-                <div class="members-toolbar-actions">
-                  <n-button
-                    size="small"
-                    type="primary"
-                    secondary
-                    @click="fetchAllMembersLineup"
-                    :disabled="batchLoading"
-                  >
-                    <template #icon>
-                      <n-icon><Refresh /></n-icon>
-                    </template>
-                    获取阵容
-                  </n-button>
-                  <n-button
-                    size="small"
-                    type="info"
-                    secondary
-                    @click="handleExportImage"
-                    :disabled="isExporting"
-                  >
-                    <template #icon>
-                      <n-icon><Copy /></n-icon>
-                    </template>
-                    导出图片
-                  </n-button>
-                </div>
-              </div>
-
-              <div
-                class="members"
-                ref="exportDom"
-                :class="{ 'is-exporting': isExporting }"
-              >
-                <h3
-                  class="members-list-title"
-                  :class="{ 'is-visible': isExporting }"
-                >
-                  俱乐部成员详情
-                </h3>
-
-                <div class="table-desktop">
-                  <n-data-table
-                    :columns="memberColumns"
-                    :data="topMembers"
-                    :bordered="false"
-                    size="small"
-                    striped
-                    :row-key="(row) => row.roleId"
-                    flex-height
-                    :scroll-x="650"
-                    class="members-data-table"
-                  />
-                </div>
-
-                <div class="mobile-card-list">
-                  <article
-                    v-for="(member, index) in topMembers"
-                    :key="`mobile-${member.roleId}`"
-                    class="m-card"
-                    :class="[
-                      getJobCardClass(member.job),
-                      { 'is-open': isMemberExpanded(member.roleId) },
-                    ]"
-                  >
-                    <button
-                      type="button"
-                      class="m-card__summary"
-                      @click="toggleMemberExpand(member.roleId)"
+        <!-- 左：俱乐部信息 -->
+        <div class="club-main">
+          <div class="section-head">
+            <span class="section-title">俱乐部资料</span>
+          </div>
+          <n-tabs v-model:value="activeTab" type="line" animated>
+            <n-tab-pane
+              name="overview"
+              tab="概览"
+              display-directive="show:lazy"
+            >
+              <div class="overview">
+                <NGrid x-gap="12" y-gap="12" cols="2" item-responsive>
+                  <!-- 头部信息 -->
+                  <NGi span="2">
+                    <NCard
+                      embedded
+                      :bordered="false"
+                      content-style="padding: 16px;"
                     >
-                      <div class="m-card__rank">
-                        <span
-                          v-if="member.job === 1"
-                          class="job-badge job-badge--leader"
-                          >会</span
-                        >
-                        <span
-                          v-else-if="member.job === 2"
-                          class="job-badge job-badge--vice"
-                          >副</span
-                        >
-                        <span v-else class="m-rank-num">{{ index + 1 }}</span>
-                      </div>
-
-                      <div class="m-card__avatar">
-                        <img
-                          v-if="member.headImg"
-                          :src="member.headImg"
-                          :alt="member.name"
-                          class="member-avatar"
-                          @error="handleImageError"
-                        />
-                        <div v-else class="member-avatar-placeholder">
-                          {{ member.name?.charAt(0) || "?" }}
-                        </div>
-                      </div>
-
-                      <div class="m-card__main">
-                        <button
-                          type="button"
-                          class="m-card__title m-card__title--link"
-                          @click.stop="fetchTargetInfo(member.roleId)"
-                        >
-                          {{ member.name }}
-                        </button>
-                        <div class="m-card__chips">
-                          <span class="m-chip">{{ jobLabel(member.job) }}</span>
-                          <n-tag
-                            v-if="member.lineupType"
+                      <NThing>
+                        <template #avatar>
+                          <NAvatar
+                            :size="64"
+                            :src="club.logo || '/icons/xiaoyugan.png'"
+                            style="box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1)"
+                          />
+                        </template>
+                        <template #header>
+                          <span style="font-size: 18px; font-weight: bold">{{
+                            club.name
+                          }}</span>
+                        </template>
+                        <template #description>
+                          <NSpace size="small" style="margin-top: 4px">
+                            <NTag size="small" :bordered="false" type="warning"
+                              >ID: {{ club.id }}</NTag
+                            >
+                            <NTag size="small" :bordered="false" type="info"
+                              >服务器: {{ club.serverId - 27 }}</NTag
+                            >
+                            <NTag size="small" :bordered="false" type="success"
+                              >成员: {{ memberCount }}</NTag
+                            >
+                          </NSpace>
+                        </template>
+                        <template #header-extra>
+                          <NButton
                             size="small"
-                            :bordered="false"
-                            :color="getLineupColorProps(member.lineupType)"
+                            :type="legionSignedIn ? 'success' : 'primary'"
+                            :secondary="legionSignedIn"
+                            @click="signInLegion"
+                            :disabled="legionSignedIn"
                           >
-                            {{ member.lineupType }}
-                          </n-tag>
-                          <span v-else class="m-chip m-chip--muted">未获取阵容</span>
+                            <template #icon>
+                              <NIcon><ShieldCheckmark /></NIcon>
+                            </template>
+                            {{ legionSignedIn ? "已签到" : "俱乐部签到" }}
+                          </NButton>
+                        </template>
+                      </NThing>
+                    </NCard>
+                  </NGi>
+
+                  <!-- 统计数据 -->
+                  <NGi>
+                    <NCard
+                      size="small"
+                      embedded
+                      :bordered="false"
+                      style="height: 100%"
+                    >
+                      <NStatistic label="战力">
+                        <template #prefix>
+                          <NIcon color="#18a058"><BarChart /></NIcon>
+                        </template>
+                        {{ formatNumber(clubOverview.power) }}
+                      </NStatistic>
+                    </NCard>
+                  </NGi>
+                  <NGi>
+                    <NCard
+                      size="small"
+                      embedded
+                      :bordered="false"
+                      style="height: 100%"
+                    >
+                      <NStatistic label="红粹">
+                        <template #prefix>
+                          <NIcon color="#d03050"><Flame /></NIcon>
+                        </template>
+                        {{ clubOverview.redQuench }}
+                      </NStatistic>
+                    </NCard>
+                  </NGi>
+                  <NGi>
+                    <NCard
+                      size="small"
+                      embedded
+                      :bordered="false"
+                      style="height: 100%"
+                    >
+                      <NStatistic label="当前BossId">
+                        <template #prefix>
+                          <NIcon color="#8a2be2"><Skull /></NIcon>
+                        </template>
+                        {{ clubOverview.currentBossId }}
+                      </NStatistic>
+                    </NCard>
+                  </NGi>
+                  <NGi>
+                    <NCard
+                      size="small"
+                      embedded
+                      :bordered="false"
+                      style="height: 100%"
+                    >
+                      <NStatistic label="Boss剩余血量">
+                        <template #prefix>
+                          <NIcon color="#f0a020"><Skull /></NIcon>
+                        </template>
+                        {{ clubOverview.currentHP }}
+                      </NStatistic>
+                    </NCard>
+                  </NGi>
+
+                  <!-- Boss 击杀情况 -->
+                  <NGi
+                    span="2"
+                    v-if="
+                      clubOverview.unfoughtBosses &&
+                      clubOverview.unfoughtBosses.length > 0
+                    "
+                  >
+                    <NAlert type="warning" :bordered="false">
+                      <template #icon>
+                        <NIcon><Skull /></NIcon>
+                      </template>
+                      <div
+                        style="
+                          display: flex;
+                          align-items: center;
+                          justify-content: space-between;
+                          width: 100%;
+                        "
+                      >
+                        <div>
+                          <span style="font-weight: bold">Boss 击杀情况</span>
+                          <div style="margin-top: 4px; font-size: 12px">
+                            已击杀:
+                            {{ 150 - clubOverview.unfoughtBosses.length }} / 150
+                            <span style="margin-left: 12px; color: #d03050"
+                              >遗漏:
+                              {{ clubOverview.unfoughtBosses.length }}</span
+                            >
+                          </div>
                         </div>
                       </div>
+                      <NCollapse
+                        arrow-placement="right"
+                        style="margin-top: 8px"
+                      >
+                        <NCollapseItem title="展开查看遗漏Boss列表" name="1">
+                          <NSpace size="small" style="margin-top: 8px">
+                            <NTag
+                              v-for="boss in clubOverview.unfoughtBosses"
+                              :key="boss"
+                              type="error"
+                              size="small"
+                              :bordered="false"
+                            >
+                              {{ boss }}
+                            </NTag>
+                          </NSpace>
+                        </NCollapseItem>
+                      </NCollapse>
+                    </NAlert>
+                  </NGi>
 
-                      <n-icon size="18" class="m-card__chevron">
-                        <ChevronUp v-if="isMemberExpanded(member.roleId)" />
-                        <ChevronDown v-else />
-                      </n-icon>
-                    </button>
+                  <!-- 公告 -->
+                  <NGi span="2" v-if="club.announcement">
+                    <NCard size="small" title="公告" embedded :bordered="false">
+                      <template #header-extra>
+                        <NIcon size="18" color="#f0a020"><Megaphone /></NIcon>
+                      </template>
+                      <div
+                        style="
+                          white-space: pre-wrap;
+                          font-size: 13px;
+                          line-height: 1.6;
+                          color: #666;
+                        "
+                      >
+                        {{ club.announcement }}
+                      </div>
+                    </NCard>
+                  </NGi>
 
-                    <div class="m-card__stats">
-                      <div class="m-stat">
-                        <span class="m-stat__label">战力</span>
-                        <span class="m-stat__value">{{
-                          formatNumber(member.power || member.custom?.s_power || 0)
-                        }}</span>
+                  <!-- 会长 -->
+                  <NGi span="2" v-if="leader">
+                    <NCard size="small" title="会长" embedded :bordered="false">
+                      <template #header-extra>
+                        <NIcon size="18" color="#2080f0"><Person /></NIcon>
+                      </template>
+                      <div
+                        style="display: flex; align-items: center; gap: 12px"
+                      >
+                        <NAvatar
+                          round
+                          :size="40"
+                          :src="leader.headImg || '/icons/xiaoyugan.png'"
+                          style="
+                            border: 2px solid #fff;
+                            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+                          "
+                        />
+                        <div>
+                          <div style="font-weight: bold; font-size: 14px">
+                            {{ leader.name }}
+                          </div>
+                          <div style="font-size: 12px; color: #999">
+                            ID: {{ leader.roleId }}
+                          </div>
+                        </div>
                       </div>
-                      <div class="m-stat">
-                        <span class="m-stat__label">红淬</span>
-                        <span class="m-stat__value m-stat__value--red">{{
-                          redQuenchlabel(member.custom?.red_quench_cnt || 0)
-                        }}</span>
-                      </div>
-                      <div class="m-stat">
-                        <span class="m-stat__label">ID</span>
-                        <span class="m-stat__value m-stat__value--id">{{
-                          member.roleId
-                        }}</span>
-                      </div>
-                    </div>
-
-                    <div
-                      v-show="isMemberExpanded(member.roleId)"
-                      class="m-card__detail"
-                    >
-                      <div class="m-card__detail-actions">
-                        <n-button
-                          size="small"
-                          type="primary"
-                          ghost
-                          @click="fetchTargetInfo(member.roleId)"
-                        >
-                          查看详情
-                        </n-button>
-                        <n-button
-                          size="small"
-                          type="warning"
-                          ghost
-                          :disabled="isSelfMember(member.roleId)"
-                          :loading="queryLoading"
-                          @click="openMemberDuel(member.roleId)"
-                        >
-                          切磋
-                        </n-button>
-                        <n-button
-                          v-if="canKick && member.job !== 1"
-                          size="small"
-                          type="error"
-                          ghost
-                          @click="kickMember(member.roleId, member.name)"
-                        >
-                          踢出
-                        </n-button>
-                      </div>
-                    </div>
-                  </article>
-                </div>
+                    </NCard>
+                  </NGi>
+                </NGrid>
               </div>
-            </div>
-          </n-tab-pane>
+            </n-tab-pane>
 
-          <n-tab-pane
-            name="history"
-            tab="俱乐部历史战绩"
-            display-directive="show:lazy"
-          >
-            <ClubHistoryRecords inline />
-          </n-tab-pane>
+            <n-tab-pane name="members" tab="成员" display-directive="show:lazy">
+              <div class="members" ref="exportDom">
+                <NDataTable
+                  :columns="memberColumns"
+                  :data="topMembers"
+                  :bordered="false"
+                  size="small"
+                  striped
+                  :row-key="(row) => row.roleId"
+                  flex-height
+                  :scroll-x="650"
+                  style="height: 600px"
+                />
+              </div>
+            </n-tab-pane>
 
-          <n-tab-pane
-            name="weirdtower"
-            tab="怪异塔信息"
-            display-directive="show:lazy"
-          >
-            <ClubWeirdTowerInfo inline />
-          </n-tab-pane>
+            <n-tab-pane
+              name="history"
+              tab="俱乐部历史战绩"
+              display-directive="show:lazy"
+            >
+              <ClubHistoryRecords inline />
+            </n-tab-pane>
 
-          <n-tab-pane
-            name="carsocre"
-            tab="赛车积分信息"
-            display-directive="show:lazy"
-          >
-            <CarScoreInfo inline />
-          </n-tab-pane>
-        </n-tabs>
+            <n-tab-pane
+              name="weirdtower"
+              tab="怪异塔信息"
+              display-directive="show:lazy"
+            >
+              <ClubWeirdTowerInfo inline />
+            </n-tab-pane>
+          </n-tabs>
+        </div>
+
+        <!-- 右：盐场岛屿信息（所在岛屿 + 岛屿体系 + 实时榜单） -->
+        <aside class="club-side">
+          <div class="section-head">
+            <span class="section-title">盐场积分榜</span>
+            <span class="section-sub">所在岛屿 · 实时排名</span>
+          </div>
+          <div class="club-side-body">
+            <NAlert
+              v-if="childError"
+              type="error"
+              :bordered="false"
+              title="盐场面板渲染失败"
+            >
+              <div style="font-size: 12px; word-break: break-all">
+                {{ childError }}
+              </div>
+            </NAlert>
+            <ClubIslandPanel v-else />
+          </div>
+        </aside>
       </div>
     </template>
   </MyCard>
 
   <!-- 玩家信息模态框 -->
-  <n-modal
+  <NModal
     v-model:show="showPlayerInfoModal"
-    class="player-duel-modal"
     preset="card"
     title="成员信息"
-    :style="duelModalStyle"
+    :style="{ width: '800px' }"
     :bordered="false"
     :segmented="{ content: 'soft', footer: 'soft' }"
     :show-close="false"
@@ -505,7 +431,7 @@
 
     <div v-if="playerInfo" class="player-info-content">
       <div class="player-info-main">
-        <n-avatar
+        <NAvatar
           round
           :size="60"
           :src="playerInfo.headImg"
@@ -514,7 +440,7 @@
         <div class="player-info-detail">
           <h3>
             {{ playerInfo.name }}
-            <n-tag
+            <NTag
               v-if="playerInfo.legacy > 0"
               :style="{
                 color: '#fff',
@@ -524,7 +450,7 @@
               style="margin-left: 8px"
             >
               {{ legacycolor[playerInfo.legacy]?.name || "未知" }}
-            </n-tag>
+            </NTag>
           </h3>
           <div class="detail-row">
             <span
@@ -557,160 +483,6 @@
         </div>
       </div>
 
-      <div class="action-section">
-        <div class="action-section__controls">
-          <div class="fight-count-container">
-            <label for="clubFightCount" class="fight-count-label"
-              >切磋次数:</label
-            >
-            <n-input
-              id="clubFightCount"
-              v-model:value="fightCount"
-              type="number"
-              placeholder="1-100"
-              min="1"
-              max="100"
-              :step="1"
-              class="fight-count-input"
-              size="small"
-              @input="validateFightCount"
-            />
-            <div class="fight-count-hint">范围: 1-100</div>
-          </div>
-          <n-button
-            type="tertiary"
-            size="small"
-            @click="showPlayerInfoModal = false"
-          >
-            关闭
-          </n-button>
-        </div>
-        <n-button
-          type="warning"
-          :disabled="!isFightCountValid || isSelfMember(playerInfo.id)"
-          :loading="queryLoading"
-          @click="handleDuel"
-        >
-          {{ isSelfMember(playerInfo.id) ? "不能切磋自己" : "开始切磋" }}
-        </n-button>
-      </div>
-
-      <div v-if="fightProgress.visible" class="fight-progress">
-        <div class="progress-info">
-          <div class="progress-title">切磋进行中</div>
-          <div class="progress-stats">
-            <span>总次数: {{ fightProgress.totalCount }}</span>
-            <span>已完成: {{ fightProgress.completedCount }}</span>
-            <span>剩余: {{ fightProgress.remainingCount }}</span>
-            <span>胜: {{ fightProgress.winCount }}</span>
-            <span>负: {{ fightProgress.lossCount }}</span>
-          </div>
-        </div>
-        <n-progress
-          type="line"
-          :percentage="fightProgress.percentage"
-          :show-indicator="false"
-          :stroke-width="8"
-          status="processing"
-        />
-      </div>
-
-      <div v-if="fightResult.visible" class="fight-result">
-        <div class="result-header">
-          <h4 class="result-title">切磋结果</h4>
-          <div class="result-summary">
-            <div class="summary-item">
-              <span class="summary-label">总次数：</span>
-              <span class="summary-value">{{ fightResult.totalCount }}</span>
-            </div>
-            <div class="summary-item">
-              <span class="summary-label">胜：</span>
-              <span class="summary-value win">{{ fightResult.winCount }}</span>
-            </div>
-            <div class="summary-item">
-              <span class="summary-label">负：</span>
-              <span class="summary-value loss">{{ fightResult.lossCount }}</span>
-            </div>
-            <div class="summary-item">
-              <span class="summary-label">胜率：</span>
-              <span class="summary-value"
-                >{{
-                  (
-                    (fightResult.winCount / fightResult.totalCount) *
-                    100
-                  ).toFixed(2)
-                }}%</span
-              >
-            </div>
-            <div class="summary-item">
-              <span class="summary-label">我方掉将率：</span>
-              <span class="summary-value"
-                >{{
-                  (
-                    (dieStats.ourDieHeroGameCount / fightResult.totalCount) *
-                    100
-                  ).toFixed(2)
-                }}%</span
-              >
-            </div>
-            <div class="summary-item">
-              <span class="summary-label">敌方掉将率：</span>
-              <span class="summary-value"
-                >{{
-                  (
-                    (dieStats.enemyDieHeroGameCount / fightResult.totalCount) *
-                    100
-                  ).toFixed(2)
-                }}%</span
-              >
-            </div>
-          </div>
-        </div>
-
-        <div class="result-list">
-          <div
-            v-for="(battle, index) in fightResult.resultCount"
-            :key="index"
-            :class="['battle-result-item', battle.isWin ? 'win' : 'loss']"
-          >
-            <div class="battle-header">
-              <span class="battle-index">第 {{ index + 1 }} 场</span>
-              <n-tag :type="battle.isWin ? 'success' : 'error'" size="small">
-                {{ battle.isWin ? "胜利" : "失败" }}
-              </n-tag>
-            </div>
-            <div class="battle-details">
-              <div class="battle-side">
-                <n-avatar round :size="32" :src="battle.leftheadImg" />
-                <div class="side-info">
-                  <span class="side-name">{{ battle.leftName || "未知" }}</span>
-                  <span class="side-power">战力: {{ battle.leftpower }}</span>
-                  <span class="side-die"
-                    >掉将: {{ battle.leftDieHero }} 个</span
-                  >
-                </div>
-              </div>
-              <div class="battle-vs">VS</div>
-              <div class="battle-side">
-                <n-avatar round :size="32" :src="battle.rightheadImg" />
-                <div class="side-info">
-                  <span class="side-name">{{ battle.rightName || "未知" }}</span>
-                  <span class="side-power">战力: {{ battle.rightpower }}</span>
-                  <span class="side-die"
-                    >掉将: {{ battle.rightDieHero }} 个</span
-                  >
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="result-actions">
-          <n-button type="primary" @click="resetFightResult">重新切磋</n-button>
-          <n-button @click="fightResult.visible = false">关闭结果</n-button>
-        </div>
-      </div>
-
       <div class="hero-section">
         <h4>武将阵容</h4>
         <div
@@ -725,12 +497,12 @@
           v-if="playerInfo.heroList && playerInfo.heroList.length > 0"
         >
           <div
-            v-for="(hero, index) in playerInfo.heroList"
-            :key="hero.heroId || index"
+            v-for="(hero, heroIndex) in playerInfo.heroList"
+            :key="hero.heroId || heroIndex"
             class="hero-item"
             @click="selectHeroInfo(hero)"
           >
-            <n-avatar
+            <NAvatar
               round
               :size="40"
               :src="hero.heroAvate"
@@ -755,27 +527,37 @@
         </div>
         <div v-else class="empty-heroes">
           <p>未查询到武将信息</p>
+          <!-- 添加调试信息 -->
+          <div
+            v-if="playerInfo.heroList"
+            style="font-size: 12px; color: #999; margin-top: 10px"
+          >
+            武将列表为空
+          </div>
+          <div v-else style="font-size: 12px; color: #999; margin-top: 10px">
+            武将列表未定义
+          </div>
         </div>
       </div>
     </div>
     <template #footer>
-      <n-button @click="showPlayerInfoModal = false">关闭</n-button>
+      <NButton @click="showPlayerInfoModal = false">关闭</NButton>
     </template>
-  </n-modal>
+  </NModal>
 
   <!-- 武将详情模态框 -->
-  <n-modal
+  <NModal
     v-model:show="showHeroModal"
     class="hero-detail-modal"
     preset="card"
     title="武将详情"
-    :style="heroModalStyle"
+    :style="{ width: '600px' }"
     :bordered="false"
     :segmented="{ content: 'soft', footer: 'soft' }"
   >
     <div v-if="heroModealTemp" class="hero-modal-content">
       <div class="hero-modal-header">
-        <n-avatar
+        <NAvatar
           round
           :size="80"
           :src="heroModealTemp.heroAvate"
@@ -789,62 +571,68 @@
             }}</span>
             <span class="stat-item">等级: {{ heroModealTemp.level }}</span>
             <span class="stat-item">星级: {{ heroModealTemp.star }}</span>
-            <n-tag :type="heroModealTemp.HolyBeast ? 'success' : 'warning'">
+            <NTag :type="heroModealTemp.HolyBeast ? 'success' : 'warning'">
               {{ heroModealTemp.HolyBeast ? "已激活" : "未激活" }}
-            </n-tag>
+            </NTag>
           </div>
         </div>
       </div>
 
       <div class="hero-modal-details">
-        <n-descriptions label-placement="left" column="3" bordered>
-          <n-descriptions-item label="战力">
+        <NDescriptions label-placement="left" column="3" bordered>
+          <NDescriptionsItem label="战力">
             {{ formatNumber(heroModealTemp.power) }}
-          </n-descriptions-item>
-          <n-descriptions-item label="等级">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="等级">
             {{ heroModealTemp.level }}
-          </n-descriptions-item>
-          <n-descriptions-item label="星级">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="星级">
             {{ heroModealTemp.star }}
-          </n-descriptions-item>
-          <n-descriptions-item label="开孔数">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="开孔数">
             {{ heroModealTemp.hole }}
-          </n-descriptions-item>
-          <n-descriptions-item label="红孔数">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="红孔数">
             {{ heroModealTemp.red }}
-          </n-descriptions-item>
-          <n-descriptions-item label="四圣状态">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="四圣状态">
             {{ heroModealTemp.HolyBeast ? "已激活" : "未激活" }}
-          </n-descriptions-item>
-          <n-descriptions-item label="四圣等级" v-if="heroModealTemp.HolyBeast">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="四圣等级" v-if="heroModealTemp.HolyBeast">
             {{ heroModealTemp.HBlevel }}
-          </n-descriptions-item>
-          <n-descriptions-item label="鱼灵">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="鱼灵">
             {{
-              heroModealTemp?.PearlInfo?.FishInfo?.name != undefined
+              !isSameGameValue(
+                heroModealTemp?.PearlInfo?.FishInfo?.name,
+                undefined,
+              )
                 ? heroModealTemp.PearlInfo?.FishInfo?.name
                 : "无"
             }}
-          </n-descriptions-item>
-          <n-descriptions-item label="鱼珠技能">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="鱼珠技能">
             {{
-              heroModealTemp?.PearlInfo?.PearlSkill?.name != undefined
+              !isSameGameValue(
+                heroModealTemp?.PearlInfo?.PearlSkill?.name,
+                undefined,
+              )
                 ? heroModealTemp.PearlInfo?.PearlSkill?.name
                 : "无"
             }}
-          </n-descriptions-item>
-          <n-descriptions-item label="鱼灵洗练">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="鱼灵洗练">
             <div v-if="heroModealTemp?.PearlInfo?.slotMap?.length > 0">
               <div
                 v-for="item in heroModealTemp.PearlInfo.slotMap"
                 :key="item.id"
                 class="ModalEquipment"
-                :style="'background-color:' + item.value"
+                :style="`background-color:${item.value}`"
               ></div>
             </div>
             <div v-else>无</div>
-          </n-descriptions-item>
-        </n-descriptions>
+          </NDescriptionsItem>
+        </NDescriptions>
       </div>
 
       <div class="hero-modal-equipment">
@@ -907,37 +695,78 @@
     </div>
 
     <template #footer>
-      <n-button @click="showHeroModal = false">关闭</n-button>
+      <NButton @click="showHeroModal = false">关闭</NButton>
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, h, reactive, watch, nextTick } from "vue";
-import { useMessage, useDialog, NDataTable, NModal, NAvatar, NTag, NDescriptions, NDescriptionsItem, NButton, NSpace, NIcon, NGrid, NGi, NStatistic, NThing, NAlert, NCollapse, NCollapseItem, NCard, NInput, NProgress } from "naive-ui";
+import {
+  BarChart,
+  Copy,
+  Flame,
+  Megaphone,
+  Person,
+  Refresh,
+  ShieldCheckmark,
+  Skull,
+} from "@vicons/ionicons5";
+
+import html2canvas from "html2canvas";
+import {
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NModal,
+  NSpace,
+  NStatistic,
+  NTag,
+  NThing,
+  useDialog,
+  useMessage,
+} from "naive-ui";
+import { computed, h, nextTick, onErrorCaptured, ref, watch } from "vue";
 import { useTokenStore } from "@/stores/tokenStore";
-import { Copy, Refresh, People, BarChart, Flame, Skull, Megaphone, Person, ShieldCheckmark, ChevronUp, ChevronDown } from "@vicons/ionicons5";
+import { isSameGameValue } from "@/utils/gameValue.js";
+import {
+  getLineupType,
+  HERO_DICT,
+  HeroFillInfo,
+  legacycolor,
+  LINEUP_RULES,
+} from "@/utils/HeroList";
+import { downloadCanvasAsImage } from "@/utils/imageExport";
 import ClubHistoryRecords from "./ClubHistoryRecords.vue";
+import ClubIslandPanel from "./ClubIslandPanel.vue";
 import ClubWeirdTowerInfo from "./ClubWeirdTowerInfo.vue";
-import CarScoreInfo from "./CarScoreInfo.vue";
-import { $emit } from "@/stores/events";
-import { HERO_DICT, legacycolor, HeroFillInfo, getLineupType, LINEUP_RULES } from "@/utils/HeroList";
-import html2canvas from 'html2canvas';
-import { downloadCanvasAsImage, withDesktopExportLayout } from "@/utils/imageExport";
 
 const tokenStore = useTokenStore();
 const message = useMessage();
 const dialog = useDialog();
 
-const duelModalStyle = {
-  width: "min(800px, calc(100vw - 24px))",
-  maxWidth: "calc(100vw - 24px)",
-};
-
-const heroModalStyle = {
-  width: "min(600px, calc(100vw - 24px))",
-  maxWidth: "calc(100vw - 24px)",
-};
+/**
+ * 错误边界：截获子组件（尤其是右栏盐场面板）的渲染错误。
+ * 目的有二：
+ *  1. 避免子组件抛错把整张俱乐部卡片带崩（表现为「俱乐部板块打不开」）；
+ *  2. 把错误原文显示在界面上，便于定位，而不用翻控制台。
+ */
+const childError = ref("");
+onErrorCaptured((err, _instance, info) => {
+  console.error("[ClubInfo] 子组件渲染错误:", info, err);
+  if (!childError.value) {
+    childError.value = `${info}｜${err?.message || err}`;
+  }
+  return false; // 阻止继续向上冒泡，保住父级渲染
+});
 
 const info = computed(() => tokenStore.gameData?.legionInfo || null);
 const club = computed(() => info.value?.info || null);
@@ -979,68 +808,6 @@ const heroModealTemp = ref(null);
 const batchLoading = ref(false);
 const isExporting = ref(false);
 const exportDom = ref(null);
-const expandedMembers = ref(new Set());
-
-const fightCount = ref(1);
-const isFightCountValid = ref(true);
-const fightProgress = reactive({
-  visible: false,
-  totalCount: 0,
-  completedCount: 0,
-  remainingCount: 0,
-  winCount: 0,
-  lossCount: 0,
-  percentage: 0,
-});
-const fightResult = reactive({
-  visible: false,
-  totalCount: 0,
-  winCount: 0,
-  lossCount: 0,
-  winRate: 0,
-  ourDieRate: 0,
-  enemyDieRate: 0,
-  resultCount: [],
-});
-const dieStats = reactive({
-  ourDieHeroGameCount: 0,
-  enemyDieHeroGameCount: 0,
-});
-
-const isSelfMember = (roleId) => {
-  const myId = tokenStore.gameData?.roleInfo?.role?.roleId;
-  return myId != null && Number(myId) === Number(roleId);
-};
-
-const toggleMemberExpand = (memberId) => {
-  const next = new Set(expandedMembers.value);
-  if (next.has(memberId)) {
-    next.delete(memberId);
-  } else {
-    next.add(memberId);
-  }
-  expandedMembers.value = next;
-};
-
-const isMemberExpanded = (memberId) => expandedMembers.value.has(memberId);
-
-const getLineupColorProps = (type) => {
-  const rule = LINEUP_RULES.find((r) => r.name === type);
-  return rule?.colorProps || { color: "#f5f5f5", textColor: "#666" };
-};
-
-const getJobCardClass = (job) => {
-  if (job === 1) return "job-leader";
-  if (job === 2) return "job-vice";
-  return "";
-};
-
-const handleImageError = (e) => {
-  if (e?.target) {
-    e.target.style.display = "none";
-  }
-};
-
 
 // 提取英雄信息
 const getHeroInfo = (heroObj) => {
@@ -1070,29 +837,30 @@ const getHeroInfo = (heroObj) => {
 
       // 兼容 id 和 heroId
       const id = hero.heroId || hero.id;
-      
-      let heroInfo = HERO_DICT[id] || {};
-      let equipmentInfo = hero.equipment
+
+      const heroInfo = HERO_DICT[id] || {};
+      const equipmentInfo = hero.equipment
         ? getEquipment(hero.equipment)
         : { redCount: 0, holeCount: 0 };
 
       // 检查英雄基本信息
       const heroId = id || `unknown_${index}`;
-      const heroName = hero.heroName || hero.name || heroInfo.name || `未知武将_${index}`;
+      const heroName =
+        hero.heroName || hero.name || heroInfo.name || `未知武将_${index}`;
 
-      let tempObj = {
-        heroId: heroId, //英雄ID
+      const tempObj = {
+        heroId, //英雄ID
         artifactId: hero.artifactId || "", //英雄装备ID，用于匹配鱼灵信息
         power: hero.power || 0, //英雄战力
         star: hero.star || 0, //英雄星级
         equipment: hero.equipment, //英雄具体孔数和红数
-        heroName: heroName, //英雄姓名
+        heroName, //英雄姓名
         heroAvate: hero.heroAvate || hero.headImg || heroInfo.avatar || "",
         level: hero.level || 0, //英雄等级
         hole: equipmentInfo.holeCount, //英雄开孔数量
         red: equipmentInfo.redCount, //英雄红数
         // 兼容 hB 和 fourBasest
-        HolyBeast: (hero.hB?.active === true) || (hero.fourBasest?.level > 0), //激活四圣
+        HolyBeast: hero.hB?.active === true || hero.fourBasest?.level > 0, //激活四圣
         HBlevel: hero.hB?.order || hero.fourBasest?.level || 0, //四圣等级
         // 添加英雄详情信息
         skillList: hero.skillList || [],
@@ -1113,7 +881,7 @@ const getHeroInfo = (heroObj) => {
   }
   // 按站位排序
   heroList.sort((a, b) => a.battleTeamSlot - b.battleTeamSlot);
-  
+
   return { redCount, holeCount, heroList };
 };
 
@@ -1126,7 +894,7 @@ const getEquipment = (equipment) => {
     //遍历每件装备的属性
     Object.values(equ.quenches).forEach((item) => {
       holeCount++;
-      if (item.colorId == 6) {
+      if (isSameGameValue(item.colorId, 6)) {
         redCount++;
       }
     });
@@ -1177,7 +945,7 @@ const fetchAllMembersLineup = async () => {
               includeHeroDetail: true,
               includePearl: true,
             },
-            5000
+            5000,
           );
 
           if (roleRes && roleRes.roleInfo) {
@@ -1186,7 +954,7 @@ const fetchAllMembersLineup = async () => {
               const res = getHeroInfo(roleRes.roleInfo.heroes);
               heroList = res.heroList;
             }
-            
+
             const lineupType = getLineupType(heroList);
 
             if (
@@ -1227,37 +995,38 @@ const handleExportImage = async () => {
     await nextTick();
 
     // 获取 table-container
-    const tableContainer =
-      exportDom.value.querySelector(".table-desktop .n-data-table") ||
-      exportDom.value.querySelector(".mobile-card-list");
-    
+    const tableContainer = exportDom.value.querySelector(".n-data-table");
+
     // 临时调整表格容器高度，确保所有内容可见
     if (tableContainer) {
       // 尝试找到 n-data-table 的滚动容器
-      const scrollContainer = tableContainer.querySelector('.n-data-table-base-table-body');
+      const scrollContainer = tableContainer.querySelector(
+        ".n-data-table-base-table-body",
+      );
       if (scrollContainer) {
         // 保存原始样式
         scrollContainer.dataset.originalHeight = scrollContainer.style.height;
-        scrollContainer.dataset.originalOverflow = scrollContainer.style.overflow;
+        scrollContainer.dataset.originalOverflow =
+          scrollContainer.style.overflow;
 
         // 强制展开
         scrollContainer.style.height = "auto";
         scrollContainer.style.overflow = "visible";
       }
-      
+
       // 保存外层table容器的样式
       tableContainer.dataset.originalHeight = tableContainer.style.height;
       tableContainer.style.height = "auto";
     }
 
     // 5. 用html2canvas渲染DOM为Canvas
-    const canvas = await withDesktopExportLayout(exportDom.value, () => html2canvas(exportDom.value, {
+    const canvas = await html2canvas(exportDom.value, {
       scale: 2, // 放大2倍，解决图片模糊问题
       useCORS: true, // 允许跨域图片
       backgroundColor: "#ffffff", // 避免透明背景
       logging: false, // 关闭控制台日志
       allowTaint: true, // 允许跨域图片污染画布
-    }));
+    });
 
     // 6. Canvas转图片链接并下载
     const dateStr = new Date().toLocaleDateString().replace(/\//g, "-");
@@ -1270,37 +1039,38 @@ const handleExportImage = async () => {
     message.error("导出图片失败，请重试");
   } finally {
     // 恢复原始样式
-    const tableContainer =
-      exportDom.value?.querySelector(".table-desktop .n-data-table") ||
-      exportDom.value?.querySelector(".mobile-card-list");
+    const tableContainer = exportDom.value?.querySelector(".n-data-table");
     if (tableContainer) {
-      const scrollContainer = tableContainer.querySelector('.n-data-table-base-table-body');
+      const scrollContainer = tableContainer.querySelector(
+        ".n-data-table-base-table-body",
+      );
       if (scrollContainer) {
         if (scrollContainer.dataset.originalHeight) {
           scrollContainer.style.height = scrollContainer.dataset.originalHeight;
         } else {
-          scrollContainer.style.removeProperty('height');
+          scrollContainer.style.removeProperty("height");
         }
 
         if (scrollContainer.dataset.originalOverflow) {
-          scrollContainer.style.overflow = scrollContainer.dataset.originalOverflow;
+          scrollContainer.style.overflow =
+            scrollContainer.dataset.originalOverflow;
         } else {
-          scrollContainer.style.removeProperty('overflow');
+          scrollContainer.style.removeProperty("overflow");
         }
 
         delete scrollContainer.dataset.originalHeight;
         delete scrollContainer.dataset.originalOverflow;
       }
-      
+
       // 恢复外层table容器样式
       if (tableContainer.dataset.originalHeight) {
         tableContainer.style.height = tableContainer.dataset.originalHeight;
       } else {
-        tableContainer.style.removeProperty('height');
+        tableContainer.style.removeProperty("height");
       }
       delete tableContainer.dataset.originalHeight;
     }
-    
+
     isExporting.value = false;
   }
 };
@@ -1319,7 +1089,6 @@ const fetchTargetInfo = async (roleId) => {
     return;
   }
 
-  resetFightResult();
   queryLoading.value = true;
 
   try {
@@ -1330,7 +1099,7 @@ const fetchTargetInfo = async (roleId) => {
         bottleType: 0,
         includeBottleTeam: false,
         isSearch: false,
-        roleId: roleId,
+        roleId,
         includeHero: true,
         includeHeroDetail: true,
         includePearl: true,
@@ -1406,13 +1175,13 @@ const fetchTargetInfo = async (roleId) => {
       maxPower: formatNumber(legionMaxPower),
       currentRedDrum: roleRedQuench,
       maxRedDrum: roleMaxRed,
-      totalRedCount: totalRedCount,
-      totalHoleCount: totalHoleCount,
-      legionRedQuench: legionRedQuench,
-      legionMaxRed: legionMaxRed,
+      totalRedCount,
+      totalHoleCount,
+      legionRedQuench,
+      legionMaxRed,
       heroList: heroAndholdAndRed.heroList,
       legacy: result.roleInfo.legacy?.color || 0,
-      lineupType: lineupType,
+      lineupType,
     };
 
     playerInfo.value = playerData;
@@ -1421,168 +1190,6 @@ const fetchTargetInfo = async (roleId) => {
   } catch (error) {
     message.error(`查询失败: ${error.message}`);
     console.error("查询失败详细信息:", error);
-  } finally {
-    queryLoading.value = false;
-  }
-};
-
-const openMemberDuel = async (roleId) => {
-  if (isSelfMember(roleId)) {
-    message.warning("不能切磋自己");
-    return;
-  }
-  await fetchTargetInfo(roleId);
-};
-
-const validateFightCount = (value) => {
-  const num = parseInt(value);
-  isFightCountValid.value = !isNaN(num) && num >= 1 && num <= 100;
-};
-
-const resetFightResult = () => {
-  fightResult.visible = false;
-  fightProgress.visible = false;
-  dieStats.ourDieHeroGameCount = 0;
-  dieStats.enemyDieHeroGameCount = 0;
-  fightCount.value = 1;
-  validateFightCount(1);
-};
-
-const updateFightProgress = (completedCount, winCount, lossCount) => {
-  fightProgress.completedCount = completedCount;
-  fightProgress.winCount = winCount;
-  fightProgress.lossCount = lossCount;
-  fightProgress.remainingCount = fightProgress.totalCount - completedCount;
-  fightProgress.percentage = Math.round(
-    (completedCount / fightProgress.totalCount) * 100,
-  );
-};
-
-const calculateFinalResult = (winCount, lossCount, resultCount) => {
-  fightResult.totalCount = fightProgress.totalCount;
-  fightResult.winCount = winCount;
-  fightResult.lossCount = lossCount;
-  fightResult.winRate = Math.round((winCount / fightProgress.totalCount) * 100);
-  fightResult.ourDieRate = Math.round(
-    (dieStats.ourDieHeroGameCount / fightProgress.totalCount) * 100,
-  );
-  fightResult.enemyDieRate = Math.round(
-    (dieStats.enemyDieHeroGameCount / fightProgress.totalCount) * 100,
-  );
-  fightResult.resultCount = resultCount;
-  fightResult.visible = true;
-  fightProgress.visible = false;
-};
-
-const handleDuel = async () => {
-  if (!playerInfo.value) return;
-  if (isSelfMember(playerInfo.value.id)) {
-    message.warning("不能切磋自己");
-    return;
-  }
-
-  validateFightCount(fightCount.value);
-  if (!isFightCountValid.value) {
-    message.error("请输入有效的切磋次数 (1-100)");
-    return;
-  }
-
-  const totalCount = parseInt(fightCount.value);
-  message.info(`开始连续切磋: ${playerInfo.value.name}，共${totalCount}次`);
-
-  if (!tokenStore.selectedToken) {
-    message.warning("请先选择游戏角色");
-    return;
-  }
-
-  const tokenId = tokenStore.selectedToken.id;
-  const wsStatus = tokenStore.getWebSocketStatus(tokenId);
-  if (wsStatus !== "connected") {
-    message.error("WebSocket未连接，无法发起切磋");
-    return;
-  }
-
-  queryLoading.value = true;
-  fightProgress.visible = true;
-  fightProgress.totalCount = totalCount;
-  fightProgress.completedCount = 0;
-  fightProgress.remainingCount = totalCount;
-  fightProgress.winCount = 0;
-  fightProgress.lossCount = 0;
-  fightProgress.percentage = 0;
-  dieStats.ourDieHeroGameCount = 0;
-  dieStats.enemyDieHeroGameCount = 0;
-  fightResult.visible = false;
-
-  try {
-    let winCount = 0;
-    let lossCount = 0;
-    const resultCount = [];
-
-    for (let i = 0; i < totalCount; i++) {
-      message.info(`正在进行第 ${i + 1}/${totalCount} 场切磋`);
-
-      const result = await tokenStore.sendMessageWithPromise(
-        tokenId,
-        "fight_startpvp",
-        {
-          targetId: playerInfo.value.id,
-        },
-        10000,
-      );
-
-      if (result && result.battleData) {
-        let leftCount = 0;
-        let rightCount = 0;
-
-        if (result.battleData.result?.sponsor?.teamInfo) {
-          result.battleData.result.sponsor.teamInfo.forEach((item) => {
-            if (item.hp == 0) leftCount++;
-          });
-        }
-        if (result.battleData.result?.accept?.teamInfo) {
-          result.battleData.result.accept.teamInfo.forEach((item) => {
-            if (item.hp == 0) rightCount++;
-          });
-        }
-
-        const battleResult = {
-          isWin: result.battleData.result?.isWin || false,
-          leftName: result.battleData.leftTeam?.name || "未知",
-          leftheadImg: result.battleData.leftTeam?.headImg || "",
-          leftpower: formatNumber(result.battleData.leftTeam?.power || 0),
-          leftDieHero: leftCount,
-          rightName: result.battleData.rightTeam?.name || "未知",
-          rightheadImg: result.battleData.rightTeam?.headImg || "",
-          rightpower: formatNumber(result.battleData.rightTeam?.power || 0),
-          rightDieHero: rightCount,
-        };
-
-        resultCount.push(battleResult);
-        if (leftCount > 0) dieStats.ourDieHeroGameCount++;
-        if (rightCount > 0) dieStats.enemyDieHeroGameCount++;
-        if (battleResult.isWin) winCount++;
-        else lossCount++;
-
-        updateFightProgress(i + 1, winCount, lossCount);
-        if (i < totalCount - 1) {
-          await new Promise((resolve) => setTimeout(resolve, 500));
-        }
-      } else {
-        message.warning(
-          `第 ${i + 1} 场切磋失败: ${result?.message || "未返回战斗数据"}`,
-        );
-        lossCount++;
-        updateFightProgress(i + 1, winCount, lossCount);
-      }
-    }
-
-    calculateFinalResult(winCount, lossCount, resultCount);
-    message.success(`连续切磋完成，共${totalCount}场`);
-  } catch (error) {
-    console.error("连续切磋失败:", error);
-    message.error(`连续切磋失败: ${error.message || "网络错误"}`);
-    fightProgress.visible = false;
   } finally {
     queryLoading.value = false;
   }
@@ -1658,12 +1265,25 @@ const memberColumns = computed(() => {
           [
             h(
               "span",
-              { style: { fontWeight: "500", color: "#1890ff", lineHeight: "1.2" } },
+              {
+                style: {
+                  fontWeight: "500",
+                  color: "#1890ff",
+                  lineHeight: "1.2",
+                },
+              },
               row.name,
             ),
             h(
               "span",
-              { style: { fontSize: "12px", color: "#999", lineHeight: "1.2", marginTop: "2px" } },
+              {
+                style: {
+                  fontSize: "12px",
+                  color: "#999",
+                  lineHeight: "1.2",
+                  marginTop: "2px",
+                },
+              },
               `ID: ${row.roleId}`,
             ),
           ],
@@ -1721,48 +1341,98 @@ const memberColumns = computed(() => {
     });
   }
 
-  if (!isExporting.value) {
+  if (canKick.value && !isExporting.value) {
     cols.push({
       title: "操作",
       key: "actions",
-      width: 140,
+      width: 80,
       align: "center",
       render: (row) => {
-        const buttons = [
-          h(
+        if (row.job !== 1) {
+          return h(
             NButton,
             {
               size: "tiny",
-              type: "warning",
+              type: "error",
               ghost: true,
-              style: { fontSize: "12px", marginRight: "4px" },
-              disabled: isSelfMember(row.roleId),
-              onClick: () => openMemberDuel(row.roleId),
+              style: { fontSize: "12px" },
+              onClick: () => kickMember(row.roleId, row.name),
             },
-            { default: () => "切磋" },
-          ),
-        ];
-        if (canKick.value && row.job !== 1) {
-          buttons.push(
-            h(
-              NButton,
-              {
-                size: "tiny",
-                type: "error",
-                ghost: true,
-                style: { fontSize: "12px" },
-                onClick: () => kickMember(row.roleId, row.name),
-              },
-              { default: () => "踢出" },
-            ),
+            { default: () => "踢出" },
           );
         }
-        return h("div", { style: { display: "flex", justifyContent: "center", gap: "4px" } }, buttons);
+        return null;
       },
     });
   }
 
-  return cols;
+  return [
+    {
+      title: () =>
+        h(
+          "div",
+          {
+            style: {
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              width: "100%",
+              padding: "0 8px",
+            },
+          },
+          [
+            h(
+              "span",
+              {
+                style: { fontSize: "16px", fontWeight: "bold", color: "#333" },
+              },
+              "俱乐部成员详情",
+            ),
+            !isExporting.value
+              ? h("div", { style: { display: "flex", gap: "8px" } }, [
+                  h(
+                    NButton,
+                    {
+                      size: "tiny",
+                      type: "primary",
+                      secondary: true,
+                      onClick: (e) => {
+                        e.stopPropagation();
+                        fetchAllMembersLineup();
+                      },
+                      disabled: batchLoading.value,
+                    },
+                    {
+                      default: () => "获取阵容",
+                      icon: () => h(NIcon, null, { default: () => h(Refresh) }),
+                    },
+                  ),
+                  h(
+                    NButton,
+                    {
+                      size: "tiny",
+                      type: "info",
+                      secondary: true,
+                      onClick: (e) => {
+                        e.stopPropagation();
+                        handleExportImage();
+                      },
+                      disabled: isExporting.value,
+                    },
+                    {
+                      default: () => "导出图片",
+                      icon: () => h(NIcon, null, { default: () => h(Copy) }),
+                    },
+                  ),
+                ])
+              : null,
+          ],
+        ),
+      key: "title_group",
+      align: "center",
+      children: cols,
+    },
+  ];
 });
 
 // 获取当前角色在俱乐部中的职位
@@ -1829,14 +1499,14 @@ const getApplyList = async () => {
       token.id,
       "legion_applylist",
       {},
-      10000 // 10秒超时
+      10000, // 10秒超时
     );
-    
+
     // 直接处理响应数据
     handleApplyListResp({ body: responseBody });
   } catch (error) {
     loadingApply.value = false;
-    message.error("获取申请列表失败: " + (error.message || "未知错误"));
+    message.error(`获取申请列表失败: ${error.message || "未知错误"}`);
     console.error("获取申请列表出错:", error);
   }
 };
@@ -1854,7 +1524,7 @@ const approveApply = (roleId) => {
   // 从申请列表中移除该成员
   applyList.value = applyList.value.filter((apply) => apply.roleId !== roleId);
   message.info(`已通过成员 ID: ${roleId} 的申请`);
-  
+
   // 刷新俱乐部信息
   setTimeout(() => {
     refreshClub();
@@ -1894,7 +1564,7 @@ const approveAll = () => {
   // 清空申请列表
   applyList.value = [];
   message.success(`已通过所有 ${count} 个申请`);
-  
+
   // 刷新俱乐部信息
   setTimeout(() => {
     refreshClub();
@@ -1944,7 +1614,7 @@ const handleApplyListResp = (session) => {
       message.info("暂无申请");
       return;
     }
-    
+
     if (typeof responseBody === "object") {
       // 处理对象类型的响应
 
@@ -1961,8 +1631,8 @@ const handleApplyListResp = (session) => {
           name: role.name,
           power: role.power,
           roleId: role.roleId,
-          serverId: role.ext?.["server_id"] || "",
-          applyReason: role.ext?.["legion_apply_reason"] || "",
+          serverId: role.ext?.server_id || "",
+          applyReason: role.ext?.legion_apply_reason || "",
         }));
         // 停止加载状态
         loadingApply.value = false;
@@ -1980,8 +1650,8 @@ const handleApplyListResp = (session) => {
           .filter((apply) => apply.roleId && apply.name)
           .map((apply) => ({
             ...apply,
-            serverId: apply.ext?.["server_id"] || "",
-            applyReason: apply.ext?.["legion_apply_reason"] || "",
+            serverId: apply.ext?.server_id || "",
+            applyReason: apply.ext?.legion_apply_reason || "",
           }));
         loadingApply.value = false;
         message.success(`获取到 ${applyList.value.length} 个申请`);
@@ -1992,8 +1662,8 @@ const handleApplyListResp = (session) => {
           .filter((apply) => apply.roleId && apply.name)
           .map((apply) => ({
             ...apply,
-            serverId: apply.ext?.["server_id"] || "",
-            applyReason: apply.ext?.["legion_apply_reason"] || "",
+            serverId: apply.ext?.server_id || "",
+            applyReason: apply.ext?.legion_apply_reason || "",
           }));
         loadingApply.value = false;
         message.success(`获取到 ${applyList.value.length} 个申请`);
@@ -2010,8 +1680,8 @@ const handleApplyListResp = (session) => {
         .filter((apply) => apply.roleId && apply.name)
         .map((apply) => ({
           ...apply,
-          serverId: apply.ext?.["server_id"] || "",
-          applyReason: apply.ext?.["legion_apply_reason"] || "",
+          serverId: apply.ext?.server_id || "",
+          applyReason: apply.ext?.legion_apply_reason || "",
         }));
       loadingApply.value = false;
       message.success(`获取到 ${applyList.value.length} 个申请`);
@@ -2029,12 +1699,6 @@ const handleApplyListResp = (session) => {
   }
 };
 
-// 组件挂载时添加事件监听器
-onMounted(() => {
-  // 监听申请列表响应事件（已改为Promise直接处理，不再监听）
-  // $emit.on("legion_applylistresp", handleApplyListResp);
-});
-
 watch(activeTab, (val) => {
   if (val === "members" && !batchLoading.value) {
     const hasLineup = members.value.some((m) => m.lineupType);
@@ -2042,12 +1706,6 @@ watch(activeTab, (val) => {
       fetchAllMembersLineup();
     }
   }
-});
-
-// 组件卸载时移除事件监听器
-onUnmounted(() => {
-  // 移除申请列表响应事件监听（已改为Promise直接处理，不再监听）
-  // $emit.off("legion_applylistresp", handleApplyListResp);
 });
 
 // 今日是否已进行俱乐部签到
@@ -2083,12 +1741,12 @@ const clubOverview = computed(() => {
     base.redQuenchCnt ??
       i.redQuenchCnt ??
       stats["red:quench"] ??
-      stats["red_quench"] ??
+      stats.red_quench ??
       0,
   );
   const lastWarRank =
     stats["last:war:rank"] ??
-    stats["lastWarRank"] ??
+    stats.lastWarRank ??
     stats["legion:last:war:rank"] ??
     "-";
   const noApply = Boolean(base.noApply ?? i.noApply);
@@ -2096,8 +1754,11 @@ const clubOverview = computed(() => {
   const currentHP = formatNumber(boss.currentHP || 0);
   const currentBossId = boss.bossId || 0;
   const unfoughtBosses = [];
+  // ⚠️ statistics 必须带可选链：`role` 存在但 `statistics` 缺失时，
+  // `role?.statistics[...]` 会抛 TypeError，导致整个俱乐部面板渲染失败（打不开）。
+  const roleStats = tokenStore.gameData?.roleInfo?.role?.statistics || {};
   for (let k = 1; k <= 150; k++) {
-    if (!tokenStore.gameData?.roleInfo?.role?.statistics[`lb:${k}`]) {
+    if (!roleStats[`lb:${k}`]) {
       unfoughtBosses.push(k);
     }
   }
@@ -2118,7 +1779,7 @@ const refreshClub = () => {
   const token = tokenStore.selectedToken;
   if (!token) return;
   tokenStore.sendMessage(token.id, "legion_getinfo");
-  
+
   // 如果当前在成员页，也刷新阵容信息
   if (activeTab.value === "members") {
     fetchAllMembersLineup();
@@ -2132,172 +1793,118 @@ const jobLabel = (job) => {
 };
 
 const redQuenchlabel = (redQuenchl) => {
-  return redQuenchl + "红";
+  return `${redQuenchl}红`;
 };
 
 const formatNumber = (num) => {
   const n = Number(num || 0);
-  if (n >= 1e12) return (n / 1e12).toFixed(2) + "兆";
-  if (n >= 1e8) return (n / 1e8).toFixed(2) + "亿";
-  if (n >= 1e4) return (n / 1e4).toFixed(2) + "万";
+  if (n >= 1e12) return `${(n / 1e12).toFixed(2)}兆`;
+  if (n >= 1e8) return `${(n / 1e8).toFixed(2)}亿`;
+  if (n >= 1e4) return `${(n / 1e4).toFixed(2)}万`;
   return String(n);
 };
 </script>
 
 <style scoped lang="scss">
 .club-info {
+  /* 与身份牌保持一致：跨满父级 grid 的所有列（.identity-embedded 同为 1 / -1） */
+  grid-column: 1 / -1;
+
+  /* 俱乐部信息（左） + 盐场岛屿积分榜（右），整卡占满宽度 */
+  .club-layout {
+    display: grid;
+    /* 左栏内容宽度不影响积分榜位置，工具栏独占首行。 */
+    grid-template-columns: minmax(0, 1fr) 380px;
+    align-items: start;
+    gap: 16px;
+    width: 100%;
+  }
+
+  /* 左右两栏共用的定义标题 */
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.18);
+  }
+
+  .section-title {
+    position: relative;
+    padding-left: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--n-text-color, #333);
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 14px;
+      border-radius: 2px;
+      background: #18a058;
+    }
+  }
+
+  .section-sub {
+    font-size: 12px;
+    color: rgba(128, 128, 128, 0.75);
+  }
+
+  .club-main {
+    min-width: 0;
+  }
+
+  .club-side {
+    min-width: 0;
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    /* 标题固定，只有榜单区滚动 */
+    max-height: calc(100vh - 32px);
+  }
+
+  .club-side-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    /* 积分榜可独立滑动，不牵动左侧俱乐部信息 */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 4px;
+  }
+
+  /* 窄屏改为上下堆叠 */
+  @media (max-width: 1280px) {
+    .club-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .club-side {
+      position: static;
+      /* 堆叠后不再限高，交给页面整体滚动 */
+      max-height: none;
+    }
+
+    .club-side-body {
+      overflow-y: visible;
+    }
+  }
+
   .toolbar {
     display: flex;
     justify-content: flex-end;
     margin-bottom: var(--spacing-sm);
+    grid-column: 1 / -1;
   }
 
   .overview {
     /* No specific styles needed for grid layout */
-  }
-
-  .members-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .members-panel {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    min-width: 0;
-  }
-
-  .members-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--spacing-sm);
-    padding: var(--spacing-sm) 0 var(--spacing-md);
-    flex-wrap: wrap;
-  }
-
-  .members-toolbar-left {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-sm);
-  }
-
-  .members-toolbar-title {
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-bold);
-    color: var(--text-primary);
-  }
-
-  .members-toolbar-count {
-    font-size: var(--font-size-sm);
-    color: var(--text-secondary);
-    background: var(--bg-tertiary);
-    padding: 2px 10px;
-    border-radius: 12px;
-  }
-
-  .members-toolbar-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-sm);
-    flex-wrap: wrap;
-  }
-
-  .members {
-    flex: 1;
-    min-height: 0;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-
-    .mobile-card-list {
-      display: none;
-    }
-  }
-
-  .members-list-title {
-    display: none;
-    margin: 0 0 var(--spacing-md);
-    text-align: center;
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-bold);
-
-    &.is-visible {
-      display: block;
-    }
-  }
-
-  .members.is-exporting {
-    .mobile-card-list {
-      display: none !important;
-    }
-
-    .table-desktop {
-      display: block !important;
-    }
-  }
-
-  .table-desktop {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-  }
-
-  .members-data-table {
-    height: 600px;
-    min-height: 300px;
-  }
-
-  :deep(.member-avatar-cell) {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    object-fit: cover;
-  }
-
-  .member-row {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    padding: 8px;
-    border-radius: 8px;
-    background: var(--bg-tertiary);
-  }
-
-  .member-row .left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .member-row .right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--text-secondary);
-  }
-
-  .member-row .name {
-    font-weight: var(--font-weight-medium);
-  }
-
-  .member-row .power {
-    font-feature-settings: "tnum" 1;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .member-row .red-quench {
-    font-feature-settings: "tnum" 1;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .hint {
-    margin-top: 8px;
-    color: var(--text-tertiary);
-    font-size: var(--font-size-xs);
   }
 
   .empty-club {
@@ -2307,51 +1914,6 @@ const formatNumber = (num) => {
   .empty-club .actions {
     margin-top: var(--spacing-sm);
   }
-}
-
-.status-icon {
-  width: 32px;
-  height: 32px;
-  object-fit: contain;
-  border-radius: 8px;
-  margin-right: var(--spacing-md);
-}
-
-.status-info {
-  flex: 1;
-
-  h3 {
-    margin: 0;
-    font-size: var(--font-size-lg);
-  }
-
-  p {
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: var(--font-size-sm);
-  }
-}
-
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: var(--bg-tertiary);
-  color: var(--text-secondary);
-
-  &.active {
-    background: rgba(24, 160, 88, 0.12);
-    color: var(--success-color);
-  }
-}
-
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
 }
 
 /* 申请列表样式 */
@@ -2404,12 +1966,6 @@ const formatNumber = (num) => {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-/* 选中状态 */
-.apply-item-selected {
-  background: var(--primary-color-light);
-  border-left: 3px solid var(--primary-color);
-}
-
 .apply-left {
   display: flex;
   align-items: center;
@@ -2456,23 +2012,6 @@ const formatNumber = (num) => {
   gap: 8px;
 }
 
-/* 批量操作栏样式 */
-.apply-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  background: var(--bg-tertiary);
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-}
-
-.selected-info {
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
-  margin-left: auto;
-}
-
 /* 滚动条样式 */
 .apply-list::-webkit-scrollbar {
   width: 6px;
@@ -2495,177 +2034,6 @@ const formatNumber = (num) => {
 /* 玩家信息模态框样式 */
 .player-info-content {
   padding: 20px;
-}
-
-.action-section {
-  margin: 15px 0;
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.action-section__controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  flex-wrap: wrap;
-}
-
-.fight-count-container {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.fight-count-label {
-  font-size: var(--font-size-sm, 14px);
-  color: var(--text-primary, #333);
-  white-space: nowrap;
-}
-
-.fight-count-input {
-  width: 100px;
-}
-
-.fight-count-hint {
-  font-size: 12px;
-  color: #999;
-}
-
-.fight-progress {
-  margin: 15px 0;
-  padding: 15px;
-  background: var(--bg-secondary, #f9f9f9);
-  border-radius: 8px;
-  border: 1px solid var(--border-light, #eee);
-}
-
-.progress-info {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.progress-title {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.progress-stats {
-  display: flex;
-  gap: 12px;
-  font-size: 12px;
-  color: #666;
-  flex-wrap: wrap;
-}
-
-.fight-result {
-  margin: 15px 0;
-  padding: 15px;
-  background: var(--bg-secondary, #f9f9f9);
-  border-radius: 8px;
-  border: 1px solid var(--border-light, #eee);
-}
-
-.result-header {
-  margin-bottom: 12px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border-light, #eee);
-}
-
-.result-title {
-  margin: 0 0 8px;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.result-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-  font-size: 13px;
-}
-
-.summary-value.win {
-  color: #18a058;
-  font-weight: 600;
-}
-
-.summary-value.loss {
-  color: #d03050;
-  font-weight: 600;
-}
-
-.battle-result-item {
-  margin-bottom: 10px;
-  padding: 12px;
-  background: #fff;
-  border-radius: 8px;
-  border: 1px solid #eee;
-  border-left: 4px solid #ddd;
-
-  &.win {
-    border-left-color: #18a058;
-  }
-  &.loss {
-    border-left-color: #d03050;
-  }
-}
-
-.battle-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.battle-details {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.battle-side {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  min-width: 0;
-}
-
-.side-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 12px;
-  min-width: 0;
-}
-
-.side-name {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.battle-vs {
-  font-weight: 700;
-  color: #999;
-  flex-shrink: 0;
-}
-
-.result-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-  flex-wrap: wrap;
 }
 
 .player-info-main {
@@ -2702,15 +2070,24 @@ const formatNumber = (num) => {
   color: var(--text-secondary, #666);
 }
 
-.red-text { color: #ff4d4f; }
-.green-text { color: #52c41a; }
-.blue-text { color: #1890ff; }
-.highlight { color: #1890ff; font-weight: bold; }
+.red-text {
+  color: #ff4d4f;
+}
+.green-text {
+  color: #52c41a;
+}
+.blue-text {
+  color: #1890ff;
+}
+.highlight {
+  color: #1890ff;
+  font-weight: bold;
+}
 
 /* 武将列表样式 */
 .hero-section {
   margin-top: 20px;
-  
+
   h4 {
     margin: 0 0 12px 0;
     font-size: var(--font-size-base, 14px);
@@ -2919,227 +2296,6 @@ const formatNumber = (num) => {
     margin-right: 4px;
     display: inline-block;
     vertical-align: middle;
-  }
-}
-
-@media (max-width: 1024px) {
-  .club-info {
-    .members-toolbar {
-      flex-direction: column;
-      align-items: stretch;
-    }
-
-    .members-toolbar-actions {
-      width: 100%;
-
-      .n-button {
-        flex: 1;
-      }
-    }
-
-    .members {
-      flex: none;
-      overflow: visible;
-    }
-
-    .table-desktop {
-      display: none;
-    }
-
-    .members .mobile-card-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding-bottom: var(--spacing-sm);
-    }
-
-    .members-data-table {
-      height: auto;
-    }
-
-    .m-card {
-      background: var(--bg-primary);
-      border: 1px solid var(--border-light);
-      border-radius: 14px;
-      overflow: hidden;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-    }
-
-    .m-card.job-leader {
-      border-color: #ffd666;
-      background: linear-gradient(180deg, #fffbe6 0%, #fff 40%);
-    }
-
-    .m-card.job-vice {
-      border-color: #91caff;
-      background: linear-gradient(180deg, #e6f4ff 0%, #fff 40%);
-    }
-
-    .m-card__summary {
-      display: grid;
-      grid-template-columns: 32px 44px 1fr 24px;
-      gap: 10px;
-      align-items: center;
-      width: 100%;
-      padding: 12px;
-      border: none;
-      background: transparent;
-      text-align: left;
-      cursor: pointer;
-    }
-
-    .m-card__rank {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .m-rank-num {
-      font-size: 14px;
-      font-weight: bold;
-      color: var(--text-secondary);
-    }
-
-    .job-badge {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      font-weight: bold;
-      color: #fff;
-    }
-
-    .job-badge--leader {
-      background: linear-gradient(135deg, #faad14, #d48806);
-    }
-
-    .job-badge--vice {
-      background: linear-gradient(135deg, #1890ff, #096dd9);
-    }
-
-    .m-card__avatar {
-      .member-avatar,
-      .member-avatar-placeholder {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        object-fit: cover;
-      }
-
-      .member-avatar-placeholder {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: linear-gradient(135deg, #667eea, #764ba2);
-        color: #fff;
-        font-weight: bold;
-        font-size: 16px;
-      }
-    }
-
-    .m-card__main {
-      min-width: 0;
-    }
-
-    .m-card__title {
-      font-size: 15px;
-      font-weight: 600;
-      margin-bottom: 4px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .m-card__title--link {
-      border: none;
-      background: none;
-      padding: 0;
-      text-align: left;
-      color: #1890ff;
-      cursor: pointer;
-      width: 100%;
-    }
-
-    .m-card__chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      align-items: center;
-    }
-
-    .m-chip {
-      font-size: 11px;
-      padding: 1px 6px;
-      border-radius: 4px;
-      background: var(--bg-tertiary);
-      color: var(--text-secondary);
-
-      &--muted {
-        font-style: italic;
-      }
-    }
-
-    .m-card__chevron {
-      color: var(--text-tertiary);
-    }
-
-    .m-card__stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1px;
-      background: var(--border-light);
-      border-top: 1px solid var(--border-light);
-    }
-
-    .m-stat {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 8px 4px;
-      background: var(--bg-secondary);
-      gap: 2px;
-    }
-
-    .m-stat__label {
-      font-size: 11px;
-      color: var(--text-tertiary);
-    }
-
-    .m-stat__value {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-primary);
-
-      &--red {
-        color: #ff4d4f;
-      }
-
-      &--id {
-        font-size: 11px;
-        font-weight: 500;
-        color: var(--text-secondary);
-      }
-    }
-
-    .m-card__detail {
-      padding: 12px;
-      border-top: 1px solid var(--border-light);
-      background: var(--bg-secondary);
-    }
-
-    .m-card__detail-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-
-      .n-button {
-        flex: 1;
-        min-width: calc(33% - 8px);
-      }
-    }
   }
 }
 

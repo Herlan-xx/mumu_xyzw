@@ -37,23 +37,23 @@
       <div class="function-section">
         <div class="function-left">
           <div class="export-options">
-            <n-checkbox-group
+            <NCheckboxGroup
               v-model:value="exportmethod"
               name="group-exportmethod"
               size="small"
             >
-              <n-checkbox value="1">表格导出</n-checkbox>
-              <n-checkbox value="2">图片导出</n-checkbox>
-            </n-checkbox-group>
+              <NCheckbox value="1">表格导出</NCheckbox>
+              <NCheckbox value="2">图片导出</NCheckbox>
+            </NCheckboxGroup>
           </div>
         </div>
 
         <div class="function-right">
           <a-date-picker
             v-model:value="inputDate1"
-            :defaultValue="inputDate1"
+            :default-value="inputDate1"
             @change="fetchBattleRecordsByDate"
-            valueFormat="YYYY/MM/DD"
+            value-format="YYYY/MM/DD"
             format="YYYY/MM/DD"
             :disabled-date="disabledDate"
           />
@@ -209,273 +209,127 @@
           </n-spin>
         </div>
 
-        <!-- 匹配列表：桌面表格 -->
+        <!-- 匹配列表 -->
         <div
           v-else-if="battleRecords1 && battleRecords1.legionRankList"
           class="table-container"
         >
-          <div class="table-desktop">
-            <!-- 表格标题行 -->
-            <div class="table-header">
-              <div class="table-cell rank">排名</div>
-              <div class="table-cell avatar">头像</div>
-              <div class="table-cell name">名称</div>
-              <div class="table-cell alliance">联盟</div>
-              <div class="table-row-meta">
-                <div class="table-cell server">服务器</div>
-                <div class="table-cell score" v-if="ScoreShow === 1">积分</div>
-                <div class="table-cell red-quench">红淬</div>
-                <div class="table-cell power">战力</div>
-                <div class="table-cell level">等级</div>
-              </div>
-              <div class="table-cell first-3">前三车头</div>
-              <div class="table-cell announcement">公告</div>
-            </div>
-
-            <!-- 表格数据行 -->
-            <div
-              v-for="member in filteredLegionList"
-              :key="`desktop-${member.id}`"
-              class="table-row"
-              :class="getAllianceClass(getMemberAlliance(member))"
-            >
-              <div class="table-cell rank">
-                <div v-if="isEditMode" class="edit-rank">
-                  <n-input-number
-                    v-model:value="manualRankings[member.id]"
-                    size="small"
-                    :min="1"
-                    :max="20"
-                    style="width: 70px"
-                    :show-button="false"
-                    @focus="handleRankFocus(member)"
-                    @blur="handleRankBlur(member)"
-                    @keydown.enter="$event.target.blur()"
-                  />
-                </div>
-                <div v-else class="rank-container">
-                  <span
-                    v-if="getMemberRank(member) === 1"
-                    class="rank-medal gold"
-                  ></span>
-                  <span
-                    v-else-if="getMemberRank(member) === 2"
-                    class="rank-medal silver"
-                  ></span>
-                  <span
-                    v-else-if="getMemberRank(member) === 3"
-                    class="rank-medal bronze"
-                  ></span>
-                  <span v-else class="rank-number">{{
-                    getMemberRank(member)
-                  }}</span>
-                </div>
-              </div>
-              <div class="table-cell avatar">
-                <img
-                  v-if="member.logo"
-                  :src="member.logo"
-                  :alt="member.name"
-                  class="member-avatar"
-                  @error="handleImageError"
-                />
-                <div v-else class="member-avatar-placeholder">
-                  {{ member.name?.charAt(0) || "?" }}
-                </div>
-              </div>
-              <div class="table-cell name">{{ member.name }}</div>
-              <div class="table-cell alliance">
-                <div v-if="isEditMode" class="edit-alliance">
-                  <n-select
-                    v-model:value="manualAlliances[member.id]"
-                    :options="allianceOptions"
-                    size="small"
-                    style="width: 110px"
-                  />
-                </div>
-                <span v-else class="alliance-tag">{{
-                  getMemberAlliance(member)
-                }}</span>
-              </div>
-              <div class="table-row-meta">
-                <div class="table-cell server">{{ member.serverId || 0 }}</div>
-                <div class="table-cell score" v-if="member.sRScore !== -1">
-                  {{ formatScore(member.sRScore) || 0 }}
-                </div>
-                <div class="table-cell red-quench">
-                  {{ member.redQuench || 0 }}
-                </div>
-                <div class="table-cell power">
-                  {{ formatPower(member.power) || 0 }}
-                </div>
-                <div class="table-cell level">
-                  <span>{{ member.level || 30 }}</span>
-                </div>
-              </div>
-              <div class="table-cell first-3">
-                <div class="hero-avatars">
-                  <div
-                    v-for="(hero, heroIndex) in member.topHeroes"
-                    :key="heroIndex"
-                    class="hero-card"
-                  >
-                    <div
-                      class="hero-avatar-container"
-                      @click="handleHeroClick(hero)"
-                    >
-                      <img
-                        v-if="hero.headImg"
-                        :src="hero.headImg"
-                        :alt="hero.name"
-                        class="hero-avatar"
-                      />
-                      <div v-else class="hero-avatar-placeholder">
-                        {{ hero.name?.charAt(0) || "?" }}
-                      </div>
-                      <div class="hero-holy-beast" title="四圣数">
-                        <span class="holy-beast-icon">🐉</span>
-                        <span class="holy-beast-count">{{
-                          hero.holyBeast
-                        }}</span>
-                      </div>
-                    </div>
-                    <div class="hero-info">
-                      <div class="hero-name">{{ hero.name || "未知" }}</div>
-                      <div class="hero-stats">
-                        <span class="hero-power">{{
-                          formatPower(hero.power)
-                        }}</span>
-                        <span
-                          class="hero-redquench"
-                          :class="getRedQuenchClass(hero.redQuench)"
-                          >{{ hero.redQuench }}红</span
-                        >
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="table-cell announcement">
-                {{ member.announcement || "" }}
-              </div>
-            </div>
+          <!-- 表格标题行 -->
+          <div class="table-header">
+            <div class="table-cell rank">排名</div>
+            <div class="table-cell alliance">联盟</div>
+            <div class="table-cell server">服务器</div>
+            <div class="table-cell avatar">头像</div>
+            <div class="table-cell name">名称</div>
+            <div class="table-cell score" v-if="ScoreShow === 1">积分</div>
+            <div class="table-cell red-quench">红淬</div>
+            <div class="table-cell first-3">前三车头</div>
+            <div class="table-cell power">战力</div>
+            <div class="table-cell level">等级</div>
+            <div class="table-cell announcement">公告</div>
           </div>
 
-          <!-- 移动端卡片列表 -->
-          <div class="mobile-card-list">
-            <article
-              v-for="member in filteredLegionList"
-              :key="`mobile-${member.id}`"
-              class="m-card"
-              :class="[
-                getAllianceClass(getMemberAlliance(member)),
-                { 'is-open': isMemberExpanded(member.id) },
-              ]"
-            >
-              <button
-                type="button"
-                class="m-card__summary"
-                @click="toggleMemberExpand(member.id)"
-              >
-                <div class="m-card__rank">
-                  <span
-                    v-if="getMemberRank(member) === 1"
-                    class="rank-medal gold"
-                  ></span>
-                  <span
-                    v-else-if="getMemberRank(member) === 2"
-                    class="rank-medal silver"
-                  ></span>
-                  <span
-                    v-else-if="getMemberRank(member) === 3"
-                    class="rank-medal bronze"
-                  ></span>
-                  <span v-else class="m-rank-num">{{
-                    getMemberRank(member)
-                  }}</span>
-                </div>
-
-                <div class="m-card__avatar">
-                  <img
-                    v-if="member.logo"
-                    :src="member.logo"
-                    :alt="member.name"
-                    class="member-avatar"
-                    @error="handleImageError"
-                  />
-                  <div v-else class="member-avatar-placeholder">
-                    {{ member.name?.charAt(0) || "?" }}
-                  </div>
-                </div>
-
-                <div class="m-card__main">
-                  <div class="m-card__title">{{ member.name }}</div>
-                  <div class="m-card__chips">
-                    <span class="m-chip m-chip--alliance">{{
-                      getMemberAlliance(member)
-                    }}</span>
-                    <span class="m-chip">S{{ member.serverId || 0 }}</span>
-                  </div>
-                </div>
-
-                <n-icon size="18" class="m-card__chevron">
-                  <ChevronUp v-if="isMemberExpanded(member.id)" />
-                  <ChevronDown v-else />
-                </n-icon>
-              </button>
-
-              <div class="m-card__stats">
-                <div class="m-stat" v-if="member.sRScore !== -1">
-                  <span class="m-stat__label">积分</span>
-                  <span class="m-stat__value m-stat__value--score">{{
-                    formatScore(member.sRScore) || 0
-                  }}</span>
-                </div>
-                <div class="m-stat">
-                  <span class="m-stat__label">红淬</span>
-                  <span class="m-stat__value m-stat__value--red">{{
-                    member.redQuench || 0
-                  }}</span>
-                </div>
-                <div class="m-stat">
-                  <span class="m-stat__label">战力</span>
-                  <span class="m-stat__value">{{
-                    formatPower(member.power) || 0
-                  }}</span>
-                </div>
-                <div class="m-stat">
-                  <span class="m-stat__label">等级</span>
-                  <span class="m-stat__value">Lv.{{ member.level || 30 }}</span>
-                </div>
+          <!-- 表格数据行 -->
+          <div
+            v-for="member in filteredLegionList"
+            :key="member.id"
+            class="table-row"
+            :class="getAllianceClass(getMemberAlliance(member))"
+          >
+            <div class="table-cell rank">
+              <div v-if="isEditMode" class="edit-rank">
+                <NInputNumber
+                  v-model:value="manualRankings[member.id]"
+                  size="small"
+                  :min="1"
+                  :max="20"
+                  style="width: 70px"
+                  :show-button="false"
+                  @focus="handleRankFocus(member)"
+                  @blur="handleRankBlur(member)"
+                  @keydown.enter="$event.target.blur()"
+                />
               </div>
-
-              <div
-                v-show="isMemberExpanded(member.id)"
-                class="m-card__detail"
-              >
-                <div class="m-card__detail-title">前三车头</div>
-                <div class="m-hero-grid">
+              <div v-else class="rank-container">
+                <span
+                  v-if="getMemberRank(member) === 1"
+                  class="rank-medal gold"
+                ></span>
+                <span
+                  v-else-if="getMemberRank(member) === 2"
+                  class="rank-medal silver"
+                ></span>
+                <span
+                  v-else-if="getMemberRank(member) === 3"
+                  class="rank-medal bronze"
+                ></span>
+                <span v-else class="rank-number">{{
+                  getMemberRank(member)
+                }}</span>
+              </div>
+            </div>
+            <div class="table-cell alliance">
+              <div v-if="isEditMode" class="edit-alliance">
+                <NSelect
+                  v-model:value="manualAlliances[member.id]"
+                  :options="allianceOptions"
+                  size="small"
+                  style="width: 110px"
+                />
+              </div>
+              <span v-else class="alliance-tag">{{
+                getMemberAlliance(member)
+              }}</span>
+            </div>
+            <div class="table-cell server">{{ member.serverId || 0 }}</div>
+            <div class="table-cell avatar">
+              <img
+                v-if="member.logo"
+                :src="member.logo"
+                :alt="member.name"
+                class="member-avatar"
+                @error="handleImageError"
+              />
+              <div v-else class="member-avatar-placeholder">
+                {{ member.name?.charAt(0) || "?" }}
+              </div>
+            </div>
+            <div class="table-cell name">{{ member.name }}</div>
+            <div class="table-cell score" v-if="member.sRScore !== -1">
+              {{ formatScore(member.sRScore) || 0 }}
+            </div>
+            <div class="table-cell red-quench">{{ member.redQuench || 0 }}</div>
+            <div class="table-cell first-3">
+              <div class="hero-avatars">
+                <div
+                  v-for="(hero, heroIndex) in member.topHeroes"
+                  :key="heroIndex"
+                  class="hero-card"
+                >
                   <div
-                    v-for="(hero, heroIndex) in member.topHeroes"
-                    :key="heroIndex"
-                    class="m-hero-item"
+                    class="hero-avatar-container"
                     @click="handleHeroClick(hero)"
                   >
-                    <div class="m-hero-item__avatar">
-                      <img
-                        v-if="hero.headImg"
-                        :src="hero.headImg"
-                        :alt="hero.name"
-                        class="hero-avatar"
-                      />
-                      <div v-else class="hero-avatar-placeholder">
-                        {{ hero.name?.charAt(0) || "?" }}
-                      </div>
-                      <span class="m-hero-item__beast">🐉{{ hero.holyBeast }}</span>
+                    <img
+                      v-if="hero.headImg"
+                      :src="hero.headImg"
+                      :alt="hero.name"
+                      class="hero-avatar"
+                    />
+                    <div v-else class="hero-avatar-placeholder">
+                      {{ hero.name?.charAt(0) || "?" }}
                     </div>
-                    <div class="m-hero-item__name">{{ hero.name || "未知" }}</div>
-                    <div class="m-hero-item__meta">
-                      <span>{{ formatPower(hero.power) }}</span>
+                    <div class="hero-holy-beast" title="四圣数">
+                      <span class="holy-beast-icon">🐉</span>
+                      <span class="holy-beast-count">{{ hero.holyBeast }}</span>
+                    </div>
+                  </div>
+                  <div class="hero-info">
+                    <div class="hero-name">{{ hero.name || "未知" }}</div>
+                    <div class="hero-stats">
+                      <span class="hero-power">{{
+                        formatPower(hero.power)
+                      }}</span>
                       <span
                         class="hero-redquench"
                         :class="getRedQuenchClass(hero.redQuench)"
@@ -484,12 +338,17 @@
                     </div>
                   </div>
                 </div>
-
-                <p v-if="member.announcement" class="m-card__notice">
-                  {{ member.announcement }}
-                </p>
               </div>
-            </article>
+            </div>
+            <div class="table-cell power">
+              {{ formatPower(member.power) || 0 }}
+            </div>
+            <div class="table-cell level">
+              <span>{{ member.level || 30 }}</span>
+            </div>
+            <div class="table-cell announcement">
+              {{ member.announcement || "" }}
+            </div>
           </div>
         </div>
 
@@ -507,12 +366,11 @@
     </div>
 
     <!-- 玩家信息模态框 -->
-    <n-modal
+    <NModal
       v-model:show="showPlayerInfoModal"
-      class="player-duel-modal"
       preset="card"
       title="对手信息"
-      :style="duelModalStyle"
+      :style="{ width: '800px' }"
       :bordered="false"
       :segmented="{ content: 'soft', footer: 'soft' }"
       :show-close="false"
@@ -523,7 +381,7 @@
 
       <div v-if="playerInfo" class="player-info-content">
         <div class="player-info-main">
-          <n-avatar
+          <NAvatar
             round
             :size="60"
             :src="playerInfo.headImg"
@@ -558,12 +416,12 @@
         </div>
 
         <div class="action-section">
-          <div class="action-section__controls">
+          <div style="display: flex; align-items: center; gap: 8px; flex: 1">
             <div class="fight-count-container">
               <label for="fightCount" class="fight-count-label"
                 >切磋次数:</label
               >
-              <n-input
+              <NInput
                 id="fightCount"
                 v-model:value="fightCount"
                 type="number"
@@ -678,12 +536,13 @@
           <!-- 战斗结果列表 -->
           <div class="result-list">
             <div
-              v-for="(battle, index) in fightResult.resultCount"
-              :key="index"
-              :class="['battle-result-item', battle.isWin ? 'win' : 'loss']"
+              v-for="(battle, battleIndex) in fightResult.resultCount"
+              :key="battleIndex"
+              class="battle-result-item"
+              :class="[battle.isWin ? 'win' : 'loss']"
             >
               <div class="battle-header">
-                <span class="battle-index">第 {{ index + 1 }} 场</span>
+                <span class="battle-index">第 {{ battleIndex + 1 }} 场</span>
                 <n-tag :type="battle.isWin ? 'success' : 'error'" size="small">
                   {{ battle.isWin ? "胜利" : "失败" }}
                 </n-tag>
@@ -691,7 +550,7 @@
 
               <div class="battle-details">
                 <div class="battle-side left-side">
-                  <n-avatar
+                  <NAvatar
                     round
                     :size="32"
                     :src="battle.leftheadImg"
@@ -711,7 +570,7 @@
                 <div class="battle-vs">VS</div>
 
                 <div class="battle-side right-side">
-                  <n-avatar
+                  <NAvatar
                     round
                     :size="32"
                     :src="battle.rightheadImg"
@@ -756,12 +615,12 @@
             v-if="playerInfo.heroList && playerInfo.heroList.length > 0"
           >
             <div
-              v-for="(hero, index) in playerInfo.heroList"
-              :key="hero.heroId || index"
+              v-for="(hero, heroIndex) in playerInfo.heroList"
+              :key="hero.heroId || heroIndex"
               class="hero-item"
               @click="selectHeroInfo(hero)"
             >
-              <n-avatar
+              <NAvatar
                 round
                 :size="40"
                 :src="hero.heroAvate"
@@ -799,10 +658,10 @@
           </div>
         </div>
       </div>
-    </n-modal>
+    </NModal>
 
     <!-- 武将详情模态框 -->
-    <n-modal
+    <NModal
       v-model:show="showHeroModal"
       class="hero-detail-modal"
       preset="card"
@@ -810,7 +669,7 @@
       size="large"
       :bordered="false"
       :segmented="{ content: 'soft', footer: 'soft' }"
-      :style="heroModalStyle"
+      :style="{ width: '600px' }"
       :show-close="true"
     >
       <template #header-extra>
@@ -872,14 +731,20 @@
             </n-descriptions-item>
             <n-descriptions-item label="鱼灵">
               {{
-                heroModealTemp?.PearlInfo?.FishInfo?.name != undefined
+                !isSameGameValue(
+                  heroModealTemp?.PearlInfo?.FishInfo?.name,
+                  undefined,
+                )
                   ? heroModealTemp.PearlInfo?.FishInfo?.name
                   : "无"
               }}
             </n-descriptions-item>
             <n-descriptions-item label="鱼珠技能">
               {{
-                heroModealTemp?.PearlInfo?.PearlSkill?.name != undefined
+                !isSameGameValue(
+                  heroModealTemp?.PearlInfo?.PearlSkill?.name,
+                  undefined,
+                )
                   ? heroModealTemp.PearlInfo?.PearlSkill?.name
                   : "无"
               }}
@@ -890,7 +755,7 @@
                   v-for="item in heroModealTemp.PearlInfo.slotMap"
                   :key="item.id"
                   class="ModalEquipment"
-                  :style="'background-color:' + item.value"
+                  :style="`background-color:${item.value}`"
                 ></div>
               </div>
               <div v-else>无</div>
@@ -960,54 +825,37 @@
       <template #footer>
         <n-button @click="showHeroModal = false">关闭</n-button>
       </template>
-    </n-modal>
+    </NModal>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, reactive } from "vue";
+import { Copy, CreateOutline, DocumentText, Refresh } from "@vicons/ionicons5";
+
+import html2canvas from "html2canvas";
 import {
-  useMessage,
-  NDatePicker,
-  NCheckboxGroup,
-  NCheckbox,
-  NModal,
   NAvatar,
+  NCheckbox,
+  NCheckboxGroup,
   NInput,
   NInputNumber,
+  NModal,
   NSelect,
+  useMessage,
 } from "naive-ui";
+import { computed, onMounted, reactive, ref } from "vue";
 import { useTokenStore } from "@/stores/tokenStore";
-import html2canvas from "html2canvas";
-import { downloadCanvasAsImage, withDesktopExportLayout } from "@/utils/imageExport";
+import { formatTimestamp1, getLastSaturday } from "@/utils/clubBattleUtils";
 import {
-  Trophy,
-  Refresh,
-  Copy,
-  ChevronDown,
-  ChevronUp,
-  DocumentText,
-  CreateOutline,
-} from "@vicons/ionicons5";
-import {
-  getLastSaturday,
-  formatTimestamp,
-  formatTimestamp1,
-  parseBattleResult,
-  parseAttackType,
-  formatBattleRecordsForExport,
-  copyToClipboard,
-} from "@/utils/clubBattleUtils";
-import {
-  gettoday,
-  formatWarrankRecordsForExport,
   allianceincludes,
+  formatWarrankRecordsForExport,
+  gettoday,
 } from "@/utils/clubWarrankUtils";
+import { isSameGameValue } from "@/utils/gameValue.js";
 import { HERO_DICT, HeroFillInfo, legacycolor } from "@/utils/HeroList";
+import { downloadCanvasAsImage } from "@/utils/imageExport";
 
-const ScoreShow = ref(1);
-
-const props = defineProps({
+defineProps({
   visible: {
     type: Boolean,
     default: false,
@@ -1018,43 +866,15 @@ const props = defineProps({
   },
 });
 
+const ScoreShow = ref(1);
+
 const exportmethod = ref(["2"]);
 const exportDom = ref(null);
-const emit = defineEmits(["update:visible"]);
-
 const message = useMessage();
-
-const duelModalStyle = {
-  width: "min(800px, calc(100vw - 24px))",
-  maxWidth: "calc(100vw - 24px)",
-};
-
-const heroModalStyle = {
-  width: "min(600px, calc(100vw - 24px))",
-  maxWidth: "calc(100vw - 24px)",
-};
 const tokenStore = useTokenStore();
-
-const showModal = computed({
-  get: () => props.visible,
-  set: (val) => emit("update:visible", val),
-});
 
 const loading1 = ref(false);
 const battleRecords1 = ref(null);
-const expandedMembers = ref(new Set());
-
-const isMemberExpanded = (memberId) => expandedMembers.value.has(memberId);
-
-const toggleMemberExpand = (memberId) => {
-  const next = new Set(expandedMembers.value);
-  if (next.has(memberId)) {
-    next.delete(memberId);
-  } else {
-    next.add(memberId);
-  }
-  expandedMembers.value = next;
-};
 
 const queryDate = ref("");
 const inputDate1 = ref(getLastSaturday());
@@ -1246,7 +1066,7 @@ const getEquipment = (equipment) => {
     //遍历每件装备的属性
     Object.values(equ.quenches).forEach((item) => {
       holeCount++;
-      if (item.colorId == 6) {
+      if (isSameGameValue(item.colorId, 6)) {
         redCount++;
       }
     });
@@ -1284,8 +1104,8 @@ const getHeroInfo = (heroObj) => {
       // 跳过无效英雄数据
       if (!hero) return;
 
-      let heroInfo = HERO_DICT[hero.heroId] || {};
-      let equipmentInfo = hero.equipment
+      const heroInfo = HERO_DICT[hero.heroId] || {};
+      const equipmentInfo = hero.equipment
         ? getEquipment(hero.equipment)
         : { redCount: 0, holeCount: 0 };
 
@@ -1293,13 +1113,13 @@ const getHeroInfo = (heroObj) => {
       const heroId = hero.heroId || `unknown_${index}`;
       const heroName = hero.heroName || heroInfo.name || `未知武将_${index}`;
 
-      let tempObj = {
-        heroId: heroId, //英雄ID
+      const tempObj = {
+        heroId, //英雄ID
         artifactId: hero.artifactId || "", //英雄装备ID，用于匹配鱼灵信息
         power: hero.power || 0, //英雄战力
         star: hero.star || 0, //英雄星级
         equipment: hero.equipment, //英雄具体孔数和红数
-        heroName: heroName, //英雄姓名
+        heroName, //英雄姓名
         heroAvate: hero.heroAvate || heroInfo.avatar || "",
         level: hero.level || 0, //英雄等级
         hole: equipmentInfo.holeCount, //英雄开孔数量
@@ -1362,7 +1182,7 @@ const fetchTargetInfo = async (roleId) => {
         bottleType: 0,
         includeBottleTeam: false,
         isSearch: false,
-        roleId: roleId,
+        roleId,
         includeHero: true,
         includeHeroDetail: true,
         includePearl: true,
@@ -1460,11 +1280,11 @@ const fetchTargetInfo = async (roleId) => {
       currentRedDrum: roleRedQuench,
       maxRedDrum: roleMaxRed,
       // 总红数和总开孔数
-      totalRedCount: totalRedCount,
-      totalHoleCount: totalHoleCount,
+      totalRedCount,
+      totalHoleCount,
       // 俱乐部红淬数据
-      legionRedQuench: legionRedQuench,
-      legionMaxRed: legionMaxRed,
+      legionRedQuench,
+      legionMaxRed,
       // 英雄列表
       heroList: heroAndholdAndRed.heroList,
       legacy: result.roleInfo.legacy?.color || 0, // 功法等级
@@ -1501,8 +1321,8 @@ const handleHeroClick = (hero) => {
 
 // 验证切磋次数
 const validateFightCount = (value) => {
-  const num = parseInt(value);
-  isFightCountValid.value = !isNaN(num) && num >= 1 && num <= 100;
+  const num = Number.parseInt(value);
+  isFightCountValid.value = !Number.isNaN(+num) && num >= 1 && num <= 100;
 };
 
 // 重置切磋结果
@@ -1555,7 +1375,7 @@ const handleDuel = async () => {
     return;
   }
 
-  const totalCount = parseInt(fightCount.value);
+  const totalCount = Number.parseInt(fightCount.value);
   message.info(`开始连续切磋: ${playerInfo.value.name}，共${totalCount}次`);
 
   if (!tokenStore.selectedToken) {
@@ -1593,7 +1413,7 @@ const handleDuel = async () => {
   try {
     let winCount = 0;
     let lossCount = 0;
-    let resultCount = []; // 存储每场战斗的详细结果
+    const resultCount = []; // 存储每场战斗的详细结果
 
     // 重置掉将统计
     dieStats.ourDieHeroGameCount = 0;
@@ -1623,7 +1443,7 @@ const handleDuel = async () => {
         // 检查我方掉将情况
         if (result.battleData.result?.sponsor?.teamInfo) {
           result.battleData.result.sponsor.teamInfo.forEach((item) => {
-            if (item.hp == 0) {
+            if (isSameGameValue(item.hp, 0)) {
               leftCount++;
             }
           });
@@ -1632,7 +1452,7 @@ const handleDuel = async () => {
         // 检查敌方掉将情况
         if (result.battleData.result?.accept?.teamInfo) {
           result.battleData.result.accept.teamInfo.forEach((item) => {
-            if (item.hp == 0) {
+            if (isSameGameValue(item.hp, 0)) {
               rightCount++;
             }
           });
@@ -1803,10 +1623,10 @@ const getActiveAllianceCount = (alliance) => {
 const formatPower = (power) => {
   if (!power) return "0";
   if (power >= 100000000) {
-    return (power / 100000000).toFixed(2) + "亿";
+    return `${(power / 100000000).toFixed(2)}亿`;
   }
   if (power >= 10000) {
-    return (power / 10000).toFixed(2) + "万";
+    return `${(power / 10000).toFixed(2)}万`;
   }
   return power.toString();
 };
@@ -1822,7 +1642,9 @@ const handleImageError = (event) => {
 
 const disabledDate = (current) => {
   return (
-    (current.getDay() != 6 && current.getDay() != 0) || current > Date.now()
+    (!isSameGameValue(current.getDay(), 6) &&
+      !isSameGameValue(current.getDay(), 0)) ||
+    current > Date.now()
   );
 };
 
@@ -1859,7 +1681,7 @@ const getRedQuenchClass = (redQuench) => {
 
 //日期选择时调用查询战绩方法
 const fetchBattleRecordsByDate = (val) => {
-  if (undefined != val) {
+  if (!isSameGameValue(undefined, val)) {
     inputDate1.value = val;
   } else {
     inputDate1.value = getLastSaturday();
@@ -1884,10 +1706,12 @@ const fetchBattleRecords1 = async () => {
   }
 
   loading1.value = true;
-  expandedMembers.value = new Set();
   queryDate.value = formatTimestamp1(inputDate1.value);
 
-  if (gettoday() == queryDate.value && new Date().getHours() < 21) {
+  if (
+    isSameGameValue(gettoday(), queryDate.value) &&
+    new Date().getHours() < 21
+  ) {
     const getbattlefield = await tokenStore.sendMessageWithPromise(
       tokenId,
       "legion_getbattlefield",
@@ -1953,13 +1777,13 @@ const fetchBattleRecords1 = async () => {
                 bottleType: 0,
                 includeBottleTeam: false,
                 isSearch: false,
-                roleId: roleId,
+                roleId,
               },
               5000,
             );
 
             let holyBeast = 0;
-            for (const [heroId, heroData] of Object.entries(
+            for (const [, heroData] of Object.entries(
               tempRoleInfo?.roleInfo?.heroes,
             )) {
               if (heroData.hB?.active !== undefined) {
@@ -1973,7 +1797,7 @@ const fetchBattleRecords1 = async () => {
               headImg: memberData.headImg || memberData.custom?.headImg || "",
               power: tempRoleInfo?.roleInfo?.power || 0,
               redQuench: memberData.custom?.red_quench_cnt || 0,
-              holyBeast: holyBeast,
+              holyBeast,
             });
           }
 
@@ -1983,7 +1807,7 @@ const fetchBattleRecords1 = async () => {
 
           // 提取红淬数量数组
           const redQuenchCounts = top3Heroes.map(
-            (hero) => hero.redQuench + "红",
+            (hero) => `${hero.redQuench}红`,
           );
           // 提取圣物数量数组
           const HolyBeastNum = top3Heroes.map((hero) => hero.holyBeast);
@@ -2145,13 +1969,13 @@ const fetchBattleRecords1 = async () => {
                 bottleType: 0,
                 includeBottleTeam: false,
                 isSearch: false,
-                roleId: roleId,
+                roleId,
               },
               5000,
             );
 
             let holyBeast = 0;
-            for (const [heroId, heroData] of Object.entries(
+            for (const [, heroData] of Object.entries(
               tempRoleInfo?.roleInfo?.heroes,
             )) {
               if (heroData.hB?.active !== undefined) {
@@ -2165,7 +1989,7 @@ const fetchBattleRecords1 = async () => {
               headImg: memberData.headImg || memberData.custom?.headImg || "",
               power: tempRoleInfo?.roleInfo?.power || 0,
               redQuench: memberData.custom?.red_quench_cnt || 0,
-              holyBeast: holyBeast,
+              holyBeast,
             });
           }
 
@@ -2175,7 +1999,7 @@ const fetchBattleRecords1 = async () => {
 
           // 提取红淬数量数组
           const redQuenchCounts = top3Heroes.map(
-            (hero) => hero.redQuench + "红",
+            (hero) => `${hero.redQuench}红`,
           );
           // 提取圣物数量数组
           const HolyBeastNum = top3Heroes.map((hero) => hero.holyBeast);
@@ -2347,7 +2171,7 @@ const handleExport1 = async () => {
 
   try {
     if (exportmethod.value.includes("1")) {
-      const exportText = formatWarrankRecordsForExport(
+      formatWarrankRecordsForExport(
         battleRecords1.value.legionRankList,
         queryDate.value,
       );
@@ -2365,6 +2189,7 @@ const handleExport1 = async () => {
 const exportToImage = async () => {
   // 校验：确保DOM已正确绑定
   if (!exportDom.value) {
+    // eslint-disable-next-line no-alert -- Preserve the existing native notification or confirmation flow.
     alert("未找到要导出的DOM元素");
     return;
   }
@@ -2392,7 +2217,7 @@ const exportToImage = async () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
 
     // 5. 用html2canvas渲染DOM为Canvas
-    const canvas = await withDesktopExportLayout(exportDom.value, () => html2canvas(exportDom.value, {
+    const canvas = await html2canvas(exportDom.value, {
       scale: 2, // 放大2倍，解决图片模糊问题
       useCORS: true, // 允许跨域图片（若DOM内有远程图片，需开启）
       backgroundColor: "#ffffff", // 避免透明背景（默认透明）
@@ -2402,15 +2227,16 @@ const exportToImage = async () => {
       windowWidth: exportDom.value.scrollWidth, // 设置窗口宽度
       windowHeight: exportDom.value.scrollHeight, // 设置窗口高度
       allowTaint: true, // 允许跨域图片污染画布
-    }));
+    });
 
     // 6. Canvas转图片链接并下载
-    const filename =
-      queryDate.value.replace("/", "年").replace("/", "月") +
-      "日盐场匹配信息.png";
+    const filename = `${queryDate.value
+      .replace("/", "年")
+      .replace("/", "月")}日盐场匹配信息.png`;
     downloadCanvasAsImage(canvas, filename);
   } catch (err) {
     console.error("DOM转图片失败：", err);
+    // eslint-disable-next-line no-alert -- Preserve the existing native notification or confirmation flow.
     alert("导出图片失败，请重试");
   } finally {
     // 恢复原始样式
@@ -2441,9 +2267,6 @@ const exportToImage = async () => {
 };
 
 // 关闭弹窗
-const handleClose = () => {
-  expandedMembers.value.clear();
-};
 
 // 暴露方法给父组件
 defineExpose({
@@ -3032,7 +2855,6 @@ onMounted(() => {
 // 主容器样式
 .club-warrank-container {
   width: 100%;
-  min-width: 0;
   height: 100%;
   padding: 0;
   box-sizing: border-box;
@@ -3044,7 +2866,6 @@ onMounted(() => {
 // 卡片样式
 .club-warrank-card {
   width: 100%;
-  min-width: 0;
   height: 100%;
   background: var(--bg-primary);
   border-radius: 0;
@@ -3233,16 +3054,13 @@ onMounted(() => {
 // 联盟分类标签栏
 .alliance-tabs-section {
   display: flex;
-  flex-wrap: wrap;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   padding: var(--spacing-xs);
   gap: var(--spacing-xs);
   flex-shrink: 0;
 
   .alliance-tab {
-    flex: 1 1 calc(33.333% - 6px);
-    min-width: calc(33.333% - 6px);
-    white-space: nowrap;
+    flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -3305,15 +3123,10 @@ onMounted(() => {
 .table-content {
   flex: 1;
   min-height: 0;
-  min-width: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   background: var(--bg-primary);
-
-  .mobile-card-list {
-    display: none;
-  }
 
   // 加载状态
   .loading-state {
@@ -3355,10 +3168,7 @@ onMounted(() => {
   // 表格容器
   .table-container {
     flex: 1;
-    min-width: 0;
-    overflow-x: auto;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
+    overflow: auto;
     background: var(--bg-primary);
     height: 100%;
 
@@ -3382,61 +3192,9 @@ onMounted(() => {
       }
     }
 
-    .table-row-meta {
-      display: contents;
-    }
-
-    .table-header,
-    .table-row {
-      .table-cell.rank {
-        order: 1;
-      }
-
-      .table-cell.alliance {
-        order: 2;
-      }
-
-      .table-cell.server {
-        order: 3;
-      }
-
-      .table-cell.avatar {
-        order: 4;
-      }
-
-      .table-cell.name {
-        order: 5;
-      }
-
-      .table-cell.score {
-        order: 6;
-      }
-
-      .table-cell.red-quench {
-        order: 7;
-      }
-
-      .table-cell.first-3 {
-        order: 8;
-      }
-
-      .table-cell.power {
-        order: 9;
-      }
-
-      .table-cell.level {
-        order: 10;
-      }
-
-      .table-cell.announcement {
-        order: 11;
-      }
-    }
-
     // 表格标题行
     .table-header {
       display: flex;
-      min-width: max-content;
       background: linear-gradient(
         180deg,
         var(--bg-secondary) 0%,
@@ -3462,7 +3220,6 @@ onMounted(() => {
     .table-row {
       display: flex;
       align-items: center;
-      min-width: max-content;
       padding: var(--spacing-xs) var(--spacing-sm);
       border-bottom: 1px solid var(--border-light);
       transition: all var(--transition-fast);
@@ -3684,17 +3441,17 @@ onMounted(() => {
         justify-content: center;
         font-weight: var(--font-weight-bold);
         text-align: center;
-      }
 
-      .table-row &.red-quench::before {
-        content: "";
-        display: inline-block;
-        width: 12px;
-        height: 12px;
-        background: var(--error-color);
-        border-radius: 50%;
-        margin-right: 4px;
-        vertical-align: middle;
+        &::before {
+          content: "";
+          display: inline-block;
+          width: 12px;
+          height: 12px;
+          background: var(--error-color);
+          border-radius: 50%;
+          margin-right: 4px;
+          vertical-align: middle;
+        }
       }
 
       &.first-3 {
@@ -3906,6 +3663,13 @@ onMounted(() => {
         min-width: 70px;
         justify-content: center;
 
+        &::before {
+          content: "Lv.";
+          font-size: var(--font-size-xs);
+          color: var(--text-secondary);
+          margin-right: 2px;
+        }
+
         span {
           display: inline-block;
           padding: 2px 8px;
@@ -3919,13 +3683,6 @@ onMounted(() => {
           font-weight: var(--font-weight-bold);
           font-size: var(--font-size-sm);
         }
-      }
-
-      .table-row &.level::before {
-        content: "Lv.";
-        font-size: var(--font-size-xs);
-        color: var(--text-secondary);
-        margin-right: 2px;
       }
 
       &.server {
@@ -3997,414 +3754,122 @@ onMounted(() => {
   }
 
   .alliance-tabs-section {
-    flex-wrap: wrap;
-    overflow-x: visible;
+    overflow-x: auto;
+    justify-content: flex-start;
 
     .alliance-tab {
-      flex: 1 1 calc(33.333% - 6px);
-      min-width: calc(33.333% - 6px);
+      flex: 0 0 auto;
       white-space: nowrap;
-    }
-  }
-}
-
-@media (max-width: 1024px) {
-  .club-warrank-container {
-    padding: var(--spacing-xs);
-    height: auto;
-    overflow: visible;
-  }
-
-  .club-warrank-card {
-    height: auto;
-    overflow: visible;
-  }
-
-  .table-content {
-    flex: none;
-    min-height: 0;
-    overflow: visible;
-  }
-
-  .announcement-section {
-    display: none;
-  }
-
-  .header-section {
-    padding: var(--spacing-sm) var(--spacing-md);
-    flex-direction: row;
-    align-items: center;
-    gap: var(--spacing-sm);
-
-    .header-icon {
-      width: 32px;
-      height: 32px;
-    }
-
-    .header-title {
-      h2 {
-        font-size: var(--font-size-md);
-      }
-
-      p {
-        display: none;
-      }
-    }
-
-    .stats-section {
-      width: auto;
-      margin-left: auto;
-      flex-wrap: wrap;
-      gap: 4px;
-
-      .stat-item {
-        gap: 2px;
-
-        .stat-label {
-          display: none;
-        }
-      }
-    }
-  }
-
-  .function-section {
-    padding: var(--spacing-xs) var(--spacing-sm);
-    gap: var(--spacing-sm);
-
-    .function-left {
-      display: none;
-    }
-
-    .function-right {
-      width: 100%;
-      flex-wrap: wrap;
-      gap: 6px;
-
-      .action-btn {
-        flex: 1 1 calc(50% - 6px);
-        min-width: calc(50% - 6px);
-        justify-content: center;
-      }
-    }
-  }
-
-  .alliance-tabs-section {
-    flex-wrap: wrap;
-    overflow-x: visible;
-    padding: var(--spacing-xs);
-    border-radius: var(--border-radius-medium);
-    gap: 8px;
-
-    .alliance-tab {
-      flex: 0 1 auto;
-      min-width: 0;
-      padding: 8px 12px;
-      font-size: var(--font-size-xs);
-      border-radius: 999px;
     }
   }
 
   .table-container {
-    flex: none;
-    height: auto;
-    overflow: visible;
-    padding: 0;
-  }
+    font-size: var(--font-size-xs);
 
-  .table-content {
-    flex: none;
-    min-height: 0;
-    overflow: visible;
-  }
-
-  .table-content .table-desktop {
-    display: none;
-  }
-
-  .table-content .mobile-card-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 8px 0 12px;
-  }
-
-  .m-card {
-    background: var(--bg-primary);
-    border: 1px solid var(--border-light);
-    border-radius: 14px;
-    overflow: hidden;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  }
-
-  .m-card__summary {
-    display: grid;
-    grid-template-columns: 36px 44px 1fr 24px;
-    gap: 10px;
-    align-items: center;
-    width: 100%;
-    padding: 12px;
-    border: none;
-    background: transparent;
-    text-align: left;
-    cursor: pointer;
-    color: inherit;
-  }
-
-  .m-card__rank {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    .rank-medal {
-      width: 32px;
-      height: 32px;
-      margin: 0;
-    }
-  }
-
-  .m-rank-num {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    font-size: 14px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .m-card__avatar {
-    .member-avatar,
-    .member-avatar-placeholder {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
+    .table-header {
+      padding: var(--spacing-xs) var(--spacing-sm);
     }
 
-    .member-avatar-placeholder {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--bg-secondary);
-      font-weight: 700;
-    }
-  }
-
-  .m-card__main {
-    min-width: 0;
-  }
-
-  .m-card__title {
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--text-primary);
-    line-height: 1.3;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .m-card__chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 4px;
-  }
-
-  .m-chip {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--bg-secondary);
-    color: var(--text-secondary);
-    font-size: 11px;
-    line-height: 1.4;
-    white-space: nowrap;
-  }
-
-  .m-chip--alliance {
-    color: #fff;
-    background: var(--primary-color);
-  }
-
-  .m-card.alliance-large .m-chip--alliance {
-    background: var(--primary-color);
-  }
-
-  .m-card.alliance-dream .m-chip--alliance {
-    background: var(--success-color);
-  }
-
-  .m-card.alliance-xin-justice .m-chip--alliance {
-    background: var(--info-color);
-  }
-
-  .m-card.alliance-dragon .m-chip--alliance {
-    background: var(--error-color);
-  }
-
-  .m-card.alliance-xi .m-chip--alliance {
-    background: #9c27b0;
-  }
-
-  .m-card.alliance-unknown .m-chip--alliance {
-    background: var(--warning-color);
-  }
-
-  .m-card.alliance-other .m-chip--alliance {
-    background: var(--text-secondary);
-  }
-
-  .m-card__chevron {
-    color: var(--text-tertiary);
-  }
-
-  .m-card__stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
-    gap: 1px;
-    margin: 0 12px 12px;
-    background: var(--border-light);
-    border-radius: 10px;
-    overflow: hidden;
-  }
-
-  .m-stat {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    padding: 8px 4px;
-    background: var(--bg-secondary);
-    min-width: 0;
-  }
-
-  .m-stat__label {
-    font-size: 10px;
-    color: var(--text-tertiary);
-    line-height: 1.2;
-  }
-
-  .m-stat__value {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-primary);
-    line-height: 1.2;
-    text-align: center;
-    word-break: break-all;
-  }
-
-  .m-stat__value--score {
-    color: var(--warning-color);
-  }
-
-  .m-stat__value--red {
-    color: var(--error-color);
-  }
-
-  .m-card__detail {
-    padding: 0 12px 12px;
-    border-top: 1px solid var(--border-light);
-    animation: m-card-expand 0.2s ease;
-  }
-
-  .m-card__detail-title {
-    padding: 10px 0 8px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-secondary);
-  }
-
-  .m-hero-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .m-hero-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 8px 4px;
-    border-radius: 10px;
-    background: var(--bg-secondary);
-    cursor: pointer;
-  }
-
-  .m-hero-item__avatar {
-    position: relative;
-
-    .hero-avatar,
-    .hero-avatar-placeholder {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-    }
-  }
-
-  .m-hero-item__beast {
-    position: absolute;
-    right: -4px;
-    bottom: -2px;
-    padding: 1px 5px;
-    border-radius: 999px;
-    background: #ee5a24;
-    color: #fff;
-    font-size: 9px;
-    line-height: 1.2;
-  }
-
-  .m-hero-item__name {
-    width: 100%;
-    font-size: 11px;
-    font-weight: 500;
-    text-align: center;
-    color: var(--text-primary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .m-hero-item__meta {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    font-size: 10px;
-    color: var(--text-secondary);
-  }
-
-  .m-card__notice {
-    margin: 10px 0 0;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: var(--bg-secondary);
-    color: var(--text-secondary);
-    font-size: 12px;
-    line-height: 1.5;
-    word-break: break-all;
-  }
-
-  @keyframes m-card-expand {
-    from {
-      opacity: 0;
-      transform: translateY(-4px);
+    .table-row {
+      padding: var(--spacing-xs) var(--spacing-sm);
     }
 
-    to {
-      opacity: 1;
-      transform: translateY(0);
+    .table-cell {
+      padding: 0 var(--spacing-xs);
+      font-size: var(--font-size-xs);
+
+      &.rank {
+        width: 50px;
+        min-width: 50px;
+      }
+
+      &.alliance {
+        width: 100px;
+        min-width: 100px;
+      }
+
+      &.avatar {
+        width: 50px;
+        min-width: 50px;
+
+        .member-avatar,
+        .member-avatar-placeholder {
+          width: 32px;
+          height: 32px;
+        }
+      }
+
+      &.name {
+        width: 120px;
+        min-width: 120px;
+      }
+
+      &.score,
+      &.red-quench {
+        width: 80px;
+        min-width: 80px;
+      }
+
+      &.first-3 {
+        width: 350px;
+        min-width: 350px;
+
+        .hero-card {
+          min-width: 80px;
+
+          .hero-avatar,
+          .hero-avatar-placeholder {
+            width: 40px;
+            height: 40px;
+          }
+
+          .hero-name {
+            font-size: var(--font-size-xs);
+          }
+
+          .hero-stats {
+            font-size: var(--font-size-xs);
+          }
+        }
+      }
+
+      &.power {
+        width: 100px;
+        min-width: 100px;
+      }
+
+      &.level,
+      &.server {
+        width: 70px;
+        min-width: 70px;
+      }
+
+      &.announcement {
+        min-width: 150px;
+      }
     }
+  }
+}
+
+@media (max-width: 768px) {
+  .club-warrank-container {
+    padding: var(--spacing-xs);
+  }
+
+  .header-section {
+    padding: var(--spacing-md);
+  }
+
+  .function-section {
+    padding: var(--spacing-xs) var(--spacing-md);
+  }
+
+  .alliance-tabs-section {
+    padding: var(--spacing-xs) var(--spacing-xs);
   }
 
   :deep(.n-date-picker) {
-    width: 100% !important;
-    max-width: 180px;
+    width: 180px !important;
   }
 }
 </style>

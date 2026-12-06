@@ -1,7 +1,8 @@
-import { defineConfig } from "vite";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import vue from "@vitejs/plugin-vue";
-import path from "path";
-import { fileURLToPath } from "url";
+import { defineConfig } from "vite";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -76,6 +77,7 @@ export default defineConfig(async () => {
   const { ArcoResolver } = componentsResolversModule ?? {};
   const componentsPlugin = componentsModule?.default?.({
     dirs: ["src/components"],
+    globsExclude: ["**/Private/**"],
     resolvers: ArcoResolver
       ? [
           ArcoResolver({
@@ -101,6 +103,27 @@ export default defineConfig(async () => {
     autoImportPlugin,
     componentsPlugin,
     vueI18nPlugin,
+    {
+      name: "copy-worker",
+      closeBundle() {
+        try {
+          const src = path.resolve(__dirname, "worker.js");
+          // Cloudflare Pages Advanced Mode expects _worker.js
+          const dest = path.resolve(__dirname, "dist/_worker.js");
+          if (fs.existsSync(src)) {
+            if (!fs.existsSync(path.dirname(dest))) {
+              fs.mkdirSync(path.dirname(dest), { recursive: true });
+            }
+            fs.copyFileSync(src, dest);
+            console.log("\n[copy-worker] worker.js copied to dist/_worker.js");
+          } else {
+            console.warn(`\n[copy-worker] worker.js not found at ${src}`);
+          }
+        } catch (e) {
+          console.error("\n[copy-worker] Error copying worker.js:", e);
+        }
+      },
+    },
   ].filter(Boolean);
 
   return {
@@ -108,12 +131,6 @@ export default defineConfig(async () => {
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "src"),
-        "@components": path.resolve(__dirname, "src/components"),
-        "@views": path.resolve(__dirname, "src/views"),
-        "@assets": path.resolve(__dirname, "src/assets"),
-        "@utils": path.resolve(__dirname, "src/utils"),
-        "@api": path.resolve(__dirname, "src/api"),
-        "@stores": path.resolve(__dirname, "src/stores"),
       },
     },
     server: {
@@ -121,6 +138,20 @@ export default defineConfig(async () => {
       open: true,
       host: true,
       proxy: {
+        // 手机号验证码接口需要以 ucenter-app-server Host 路由。
+        "/api/hortor-ucenter": {
+          target: "https://comb-platform.hortorgames.com",
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api\/hortor-ucenter/, ""),
+          secure: true,
+          headers: {
+            "User-Agent":
+              "Mozilla/5.0 (Linux; Android 12; ALN-AL80 Build/HUAWEIALN-AL80; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/114.0.5735.196 Mobile Safari/537.36",
+            Accept: "application/json",
+            Host: "ucenter-app-server.hortorgames.com",
+            "Content-Type": "application/json; charset=utf-8",
+          },
+        },
         // 微信登录接口代理
         "/api/weixin": {
           target: "https://open.weixin.qq.com",
@@ -170,6 +201,7 @@ export default defineConfig(async () => {
     css: {
       preprocessorOptions: {
         scss: {
+          api: "modern",
           additionalData: '@use "@/assets/styles/variables.scss" as vars;',
         },
       },
