@@ -5,8 +5,6 @@
       'full-grid': activeSection === 'fightPvp',
       'full-page-mode':
         activeSection === 'saltFieldGroup' ||
-        activeSection === 'campChallengeGroup' ||
-        activeSection === 'apexChallengeGroup' ||
         activeSection === 'peachGroup' ||
         activeSection === 'rankGroup',
       'club-mode': activeSection === 'club',
@@ -27,8 +25,6 @@
       <n-tab-pane name="club" tab="俱乐部" />
       <n-tab-pane name="activity" tab="活动" />
       <n-tab-pane v-if="ENABLE_TOOLS_TAB" name="tools" tab="工具" />
-      <n-tab-pane name="apexChallengeGroup" tab="逐鹿盐山" />
-      <n-tab-pane name="campChallengeGroup" tab="营地挑战" />
       <n-tab-pane name="saltFieldGroup" tab="盐场" />
       <n-tab-pane name="peachGroup" tab="蟠桃园" />
       <n-tab-pane name="rankGroup" tab="排行榜" />
@@ -119,6 +115,8 @@
       </div>
     </div>
 
+    <!-- 俱乐部赛车（合并自俱乐部赛车 + 疯狂赛车） -->
+
     <!-- 俱乐部签到（已迁移到俱乐部信息-概览，故隐藏原卡片） -->
     <div
       class="status-card legion-signin"
@@ -157,8 +155,9 @@
       </div>
     </div>
 
-    <!-- 俱乐部信息（仅俱乐部分区） -->
+    <!-- 俱乐部信息与疯狂赛车（同级卡片，仅俱乐部分区） -->
     <ClubInfo v-if="activeSection === 'club'" />
+    <ClubCarKing v-if="activeSection === 'club'" />
 
     <!-- 月度任务进度（提取组件） -->
     <MonthlyTasksCard v-show="activeSection === 'activity'" />
@@ -169,62 +168,22 @@
     <!-- 换皮闯关 -->
     <SkinChallengeCard v-show="activeSection === 'activity'" />
 
-    <!-- 逐鹿盐山分组 -->
-    <div
-      class="apex-challenge-group"
-      v-if="activeSection === 'apexChallengeGroup'"
-    >
-      <ApexChallenge />
-    </div>
-
-    <!-- 营地挑战分组 -->
-    <div
-      class="camp-challenge-group"
-      v-if="activeSection === 'campChallengeGroup'"
-    >
-      <CampChallenge />
-    </div>
-
     <!-- 盐场分组（包含盐场、周战绩、月战绩） -->
     <div class="salt-field-group" v-if="activeSection === 'saltFieldGroup'">
-      <div
-        class="sub-nav"
-        style="
-          padding: 8px;
-          background: var(--n-color);
-          display: flex;
-          justify-content: center;
-        "
-      >
+      <div class="sub-nav">
         <n-tabs
-          type="segment"
+          class="sub-nav-tabs"
+          type="line"
           animated
           v-model:value="saltFieldSubTab"
           size="small"
         >
           <n-tab-pane name="warrank" tab="盐场" />
-          <n-tab-pane name="weekBattle" tab="本周盐场战绩" />
-          <n-tab-pane name="monthBattle" tab="本月盐场战绩" />
+          <n-tab-pane name="weekBattle" tab="本周战绩" />
+          <n-tab-pane name="monthBattle" tab="本月战绩" />
           <n-tab-pane name="legionWarMap" tab="盐场地图" />
           <n-tab-pane name="legionWarStatistics" tab="盐场战况" />
         </n-tabs>
-      </div>
-
-      <!-- 盐场匹配信息详情 样式切换 -->
-      <div
-        class="style-switch-bar"
-        v-if="saltFieldSubTab === 'warrank'"
-        style="
-          padding: 0 8px 8px;
-          background: var(--n-color);
-          display: flex;
-          justify-content: center;
-        "
-      >
-        <n-radio-group v-model:value="warrankStyle" size="small">
-          <n-radio-button value="style1">样式一</n-radio-button>
-          <n-radio-button value="style2">样式二</n-radio-button>
-        </n-radio-group>
       </div>
 
       <div
@@ -234,13 +193,8 @@
         <ClubBattleRecords />
       </div>
 
-      <div
-        class="warrank-full-container"
-        :class="{ 'style2-container': warrankStyle === 'style2' }"
-        v-if="saltFieldSubTab === 'warrank'"
-      >
-        <ClubWarrankV2 v-if="warrankStyle === 'style2'" />
-        <ClubWarrank v-else />
+      <div class="warrank-full-container" v-if="saltFieldSubTab === 'warrank'">
+        <ClubWarrank />
       </div>
 
       <div
@@ -266,17 +220,10 @@
 
     <!-- 蟠桃园分组 -->
     <div class="peach-group" v-if="activeSection === 'peachGroup'">
-      <div
-        class="sub-nav"
-        style="
-          padding: 8px;
-          background: var(--n-color);
-          display: flex;
-          justify-content: center;
-        "
-      >
+      <div class="sub-nav">
         <n-tabs
-          type="segment"
+          class="sub-nav-tabs"
+          type="line"
           animated
           v-model:value="peachSubTab"
           size="small"
@@ -286,54 +233,30 @@
         </n-tabs>
       </div>
 
-      <!-- 蟠桃园信息 样式切换 -->
-      <div
-        class="style-switch-bar"
-        v-if="peachSubTab === 'peach'"
-        style="
-          padding: 0 8px 8px;
-          background: var(--n-color);
-          display: flex;
-          justify-content: center;
-        "
-      >
-        <n-radio-group v-model:value="peachStyle" size="small">
-          <n-radio-button value="style1">样式一</n-radio-button>
-          <n-radio-button value="style2">样式二</n-radio-button>
-        </n-radio-group>
-      </div>
-
       <div class="warrank-full-container" v-if="peachSubTab === 'peachBattle'">
         <PeachBattleRecords />
       </div>
 
-      <div
-        class="warrank-full-container"
-        :class="{ 'style2-container': peachStyle === 'style2' }"
-        v-if="peachSubTab === 'peach'"
-      >
-        <PeachInfoV2 v-if="peachStyle === 'style2'" />
-        <PeachInfo v-else />
+      <div class="warrank-full-container" v-if="peachSubTab === 'peach'">
+        <PeachInfo />
       </div>
     </div>
 
     <!-- 排行榜分组 -->
     <div class="rank-group" v-if="activeSection === 'rankGroup'">
-      <div
-        class="sub-nav"
-        style="
-          padding: 8px;
-          background: var(--n-color);
-          display: flex;
-          justify-content: center;
-        "
-      >
-        <n-tabs type="segment" animated v-model:value="rankSubTab" size="small">
+      <div class="sub-nav">
+        <n-tabs
+          class="sub-nav-tabs"
+          type="line"
+          animated
+          v-model:value="rankSubTab"
+          size="small"
+        >
           <n-tab-pane name="serverrank" tab="区服榜" />
           <n-tab-pane name="toprank" tab="巅峰榜" />
           <n-tab-pane name="topclubrank" tab="俱乐部榜" />
-          <n-tab-pane name="goldclubrank" tab="黄金积分榜" />
-          <n-tab-pane name="greatRouteRank" tab="伟大航路积分榜" />
+          <n-tab-pane name="goldclubrank" tab="黄金积分" />
+          <n-tab-pane name="greatRouteRank" tab="伟大航路" />
         </n-tabs>
       </div>
 
@@ -366,74 +289,64 @@
 </template>
 
 <script setup>
-import { useMessage } from "naive-ui";
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import { useTokenStore } from "@/stores/tokenStore";
-
-import ApexChallenge from "./Apex/ApexChallenge.vue";
+import { useMessage } from "naive-ui";
+import {
+  preloadQuestions,
+  getQuestionCount,
+} from "@/utils/studyQuestionsFromJSON.js";
 import BottleHelperCard from "./cards/BottleHelperCard.vue";
 import BoxHelperCard from "./cards/BoxHelperCard.vue";
-import ConsumptionProgressCard from "./cards/ConsumptionProgressCard.vue";
-import DreamHelperCard from "./cards/DreamHelperCard.vue";
-import FightHelperCard from "./cards/FightHelperCard.vue";
-import FightPvp from "./cards/FightPvp.vue";
 import FishHelperCard from "./cards/FishHelperCard.vue";
-import GoldClubList from "./cards/GoldRankListPageCard.vue";
-import HangUpStatusCard from "./cards/HangUpStatusCard.vue";
-import HeroUpgradeCard from "./cards/HeroUpgradeCard.vue";
-import MonthlyTasksCard from "./cards/MonthlyTasksCard.vue";
 import RecruitHelperCard from "./cards/RecruitHelperCard.vue";
-import RefineHelperCard from "./cards/RefineHelperCard.vue";
-import ServerRankList from "./cards/ServerRankListPageCard.vue";
-import SkinChallengeCard from "./cards/SkinChallengeCard.vue";
 import StarUpgradeCard from "./cards/StarUpgradeCard.vue";
+import HangUpStatusCard from "./cards/HangUpStatusCard.vue";
+import MonthlyTasksCard from "./cards/MonthlyTasksCard.vue";
 import StudyChallengeCard from "./cards/StudyChallengeCard.vue";
-import TopClubList from "./cards/TopClubListPageCard.vue";
-import TopRankList from "./cards/TopRankListPageCard.vue";
-import Unlimitedlineup from "./cards/Unlimitedlineup.vue";
-import CampChallenge from "./Club/CampChallenge.vue";
-import ClubBattleRecords from "./Club/ClubBattleRecords.vue";
-import ClubMonthBattleRecords from "./Club/ClubMonthBattleRecords.vue";
+import SkinChallengeCard from "./cards/SkinChallengeCard.vue";
 import ClubWarrank from "./Club/ClubWarrank.vue";
-import ClubWarrankV2 from "./Club/ClubWarrankV2.vue";
-import GreatRouteRankList from "./Club/GreatRouteRankListPageCard.vue";
-import LegionWarMap from "./Club/LegionWarMap.vue";
-import LegionWarStatistics from "./Club/LegionWarStatistics.vue";
+import ClubMonthBattleRecords from "./Club/ClubMonthBattleRecords.vue";
+import ClubBattleRecords from "./Club/ClubBattleRecords.vue";
 import PeachBattleRecords from "./Club/PeachBattleRecords.vue";
-import PeachInfo from "./Club/PeachInfo.vue";
-import PeachInfoV2 from "./Club/PeachInfoV2.vue";
-import BossTower from "./Tower/BossTower.vue";
+import TopRankList from "./cards/TopRankListPageCard.vue";
+import TopClubList from "./cards/TopClubListPageCard.vue";
+import GreatRouteRankList from "./Club/GreatRouteRankListPageCard.vue";
+import GoldClubList from "./cards/GoldRankListPageCard.vue";
+import FightPvp from "./cards/FightPvp.vue";
+import FightHelperCard from "./cards/FightHelperCard.vue";
+import DreamHelperCard from "./cards/DreamHelperCard.vue";
+import HeroUpgradeCard from "./cards/HeroUpgradeCard.vue";
+import ConsumptionProgressCard from "./cards/ConsumptionProgressCard.vue";
+import RefineHelperCard from "./cards/RefineHelperCard.vue";
 import TowerStatus from "./Tower/TowerStatus.vue";
 import WeirdTowerStatus from "./Tower/WeirdTowerStatus.vue";
+import BossTower from "./Tower/BossTower.vue";
+import PeachInfo from "./Club/PeachInfo.vue";
+import ServerRankList from "./cards/ServerRankListPageCard.vue";
+import LegionWarMap from "./Club/LegionWarMap.vue";
+import LegionWarStatistics from "./Club/LegionWarStatistics.vue";
+import Unlimitedlineup from "./cards/Unlimitedlineup.vue";
 
 const tokenStore = useTokenStore();
-useMessage();
+const message = useMessage();
 
 const legionMatch = ref({
   isRegistered: false,
 });
 
 // 响应式数据
-
+const showIdentity = ref(false);
 const activeSection = ref("daily");
 const saltFieldSubTab = ref("warrank");
 const peachSubTab = ref("peach");
 const rankSubTab = ref("serverrank");
 
-// 盐场匹配信息详情 / 蟠桃园信息 界面样式选择（style1=原有样式，style2=移植样式）
-const warrankStyle = ref(
-  localStorage.getItem("club_warrank_style") || "style1",
-);
-const peachStyle = ref(localStorage.getItem("peach_info_style") || "style1");
-
-watch(warrankStyle, (newStyle) => {
-  localStorage.setItem("club_warrank_style", newStyle);
-});
-watch(peachStyle, (newStyle) => {
-  localStorage.setItem("peach_info_style", newStyle);
-});
-
 // 活动开放时间：仅周一到周三可参与
+const isActivityOpen = computed(() => {
+  const day = new Date().getDay(); // 0=周日,1=周一,...,6=周六
+  return day >= 1 && day <= 3;
+});
 
 const bottleHelper = ref({
   isRunning: false,
@@ -457,6 +370,7 @@ const legionSignin = ref({
 });
 
 // 使用 tokenStore 中的答题状态（仍用于 badge 状态等场景，如果仅在子组件中使用也可移除）
+const study = computed(() => tokenStore.gameData.studyStatus);
 
 // 计算属性
 const roleInfo = computed(() => {
@@ -473,8 +387,25 @@ const isShowTowerStatus = computed(() => {
 });
 
 // WebSocket连接状态
+const isConnected = computed(() => {
+  if (!tokenStore.selectedToken) return false;
+  const status = tokenStore.getWebSocketStatus(tokenStore.selectedToken.id);
+  return status === "connected";
+});
 
 // 格式化时间 - 确保显示到秒
+const formatTime = (seconds) => {
+  // 确保传入值为数字，并向下取整到秒
+  const totalSeconds = Math.floor(Number(seconds) || 0);
+
+  if (totalSeconds <= 0) return "00:00:00";
+
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const secs = totalSeconds % 60;
+
+  return `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+};
 
 // 更新数据
 const updateGameStatus = () => {
@@ -569,8 +500,131 @@ const startTimer = () => {
 };
 
 // 盐罐机器人操作
+const handleBottleHelper = () => {
+  if (!tokenStore.selectedToken) {
+    message.warning("请先选择Token");
+    return;
+  }
+
+  const tokenId = tokenStore.selectedToken.id;
+
+  // 停止后重启
+  tokenStore.sendMessage(tokenId, "bottlehelper_stop");
+  setTimeout(() => {
+    tokenStore.sendMessage(tokenId, "bottlehelper_start");
+    tokenStore.sendMessage(tokenId, "role_getroleinfo");
+  }, 500);
+
+  message.info(
+    bottleHelper.value.isRunning ? "重启盐罐机器人" : "启动盐罐机器人",
+  );
+};
 
 // 挂机操作 - 参考HangUpStatus逻辑优化
+const extendHangUp = async () => {
+  if (!tokenStore.selectedToken) {
+    message.warning("请先选择Token");
+    return;
+  }
+
+  const tokenId = tokenStore.selectedToken.id;
+
+  try {
+    // 降噪
+    hangUp.value.isExtending = true;
+    message.info("正在加钟...");
+
+    // 按照参考代码的逻辑，发送4次分享回调请求
+    const promises = [];
+    for (let i = 0; i < 4; i++) {
+      const promise = new Promise((resolve) => {
+        setTimeout(() => {
+          // 降噪
+          const result = tokenStore.sendMessage(
+            tokenId,
+            "system_mysharecallback",
+            {
+              isSkipShareCard: true,
+              type: 2,
+            },
+          );
+          resolve(result);
+        }, i * 300); // 增加间隔时间确保稳定性
+      });
+      promises.push(promise);
+    }
+
+    // 等待所有请求完成
+    await Promise.all(promises);
+
+    // 降噪
+
+    // 延迟获取最新角色信息
+    setTimeout(() => {
+      // 降噪
+      tokenStore.sendMessage(tokenId, "role_getroleinfo");
+    }, 1500);
+
+    // 延迟显示完成消息和重置状态
+    setTimeout(() => {
+      message.success("加钟操作已完成，请查看挂机剩余时间");
+      hangUp.value.isExtending = false;
+    }, 2500);
+  } catch (error) {
+    console.error("🕐 加钟操作失败:", error);
+    message.error("加钟操作失败: " + (error.message || "未知错误"));
+    hangUp.value.isExtending = false;
+  }
+};
+
+const claimHangUpReward = async () => {
+  if (!tokenStore.selectedToken) {
+    message.warning("请先选择Token");
+    return;
+  }
+
+  const tokenId = tokenStore.selectedToken.id;
+
+  try {
+    // 降噪
+    hangUp.value.isClaiming = true;
+    message.info("正在领取挂机奖励...");
+
+    // 参考HangUpStatus的S函数逻辑
+    // 1. 发送初始分享回调
+    tokenStore.sendMessage(tokenId, "system_mysharecallback");
+
+    // 2. 领取挂机奖励
+    setTimeout(() => {
+      tokenStore.sendMessage(tokenId, "system_claimhangupreward");
+    }, 200);
+
+    // 3. 发送跳过分享卡片的回调
+    setTimeout(() => {
+      tokenStore.sendMessage(tokenId, "system_mysharecallback", {
+        isSkipShareCard: true,
+        type: 2,
+      });
+    }, 400);
+
+    // 4. 获取最新角色信息
+    setTimeout(() => {
+      tokenStore.sendMessage(tokenId, "role_getroleinfo");
+    }, 600);
+
+    // 5. 显示完成消息并重置状态
+    setTimeout(() => {
+      message.success("挂机奖励领取完成");
+      hangUp.value.isClaiming = false;
+    }, 1200);
+
+    // 降噪
+  } catch (error) {
+    console.error("🎁 领取挂机奖励失败:", error);
+    message.error("领取挂机奖励失败: " + (error.message || "未知错误"));
+    hangUp.value.isClaiming = false;
+  }
+};
 
 // 功能开关：暂时隐藏俱乐部排位与旧签到卡片
 const ENABLE_LEGION_MATCH = false;
@@ -713,6 +767,7 @@ onUnmounted(() => {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   max-width: 100%;
+  background: var(--bg-primary);
 }
 
 .section-tabs :deep(.n-tabs-nav-scroll-wrapper),
@@ -734,26 +789,16 @@ onUnmounted(() => {
 .warrank-full-container {
   grid-column: 1 / -1;
   width: 100%;
+  min-width: 0;
   height: calc(100vh - 200px);
   min-height: 600px;
-  overflow: hidden;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
 
-  @media (max-width: 768px) {
-    height: calc(100vh - 180px);
-    min-height: 500px;
-  }
-}
-
-/* 样式二（移植版）容器尺寸，不影响样式一 */
-.warrank-full-container.style2-container {
-  position: relative;
-  z-index: 1;
-  height: calc(100vh - 180px);
-  min-height: 700px;
-
-  @media (max-width: 768px) {
-    height: calc(100vh - 180px);
-    min-height: 500px;
+  @media (max-width: 1024px) {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
   }
 }
 
@@ -762,8 +807,40 @@ onUnmounted(() => {
 .rank-group {
   grid-column: 1 / -1;
   width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
+}
+
+.sub-nav {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--border-light);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.sub-nav-tabs {
+  width: 100%;
+  min-width: 0;
+}
+
+.sub-nav-tabs :deep(.n-tabs-nav-scroll-wrapper),
+.sub-nav-tabs :deep(.n-tabs-nav) {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sub-nav-tabs :deep(.n-tabs-tab) {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: var(--spacing-sm) var(--spacing-md);
+}
+
+.sub-nav-tabs :deep(.n-tabs-pane-wrapper) {
+  display: none;
 }
 
 .monthly-tasks .description.muted {
@@ -891,15 +968,43 @@ onUnmounted(() => {
 }
 
 // 响应式设计
+@media (max-width: 1024px) {
+  .sub-nav {
+    padding: var(--spacing-xs);
+  }
+
+  .sub-nav-tabs :deep(.n-tabs-tab) {
+    padding: var(--spacing-xs) var(--spacing-sm);
+    font-size: var(--font-size-sm);
+  }
+}
+
 @media (max-width: 768px) {
   .game-status-container {
     grid-template-columns: minmax(0, 1fr);
     padding: var(--spacing-sm);
+    padding-bottom: calc(var(--spacing-sm) + 72px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .section-tabs {
+    position: sticky;
+    top: 52px;
+    z-index: 20;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0 var(--spacing-xs);
   }
 
   .section-tabs :deep(.n-tabs-tab) {
-    padding: var(--spacing-xs) var(--spacing-sm);
+    padding: 10px 12px;
     font-size: var(--font-size-sm);
+    min-height: 40px;
+  }
+
+  .sub-nav {
+    position: sticky;
+    top: 96px;
+    z-index: 19;
   }
 
   .status-card {

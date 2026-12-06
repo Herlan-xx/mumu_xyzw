@@ -75,6 +75,7 @@
           v-else-if="battleRecords1 && battleRecords1.legionRankList"
           class="table-container"
         >
+          <div class="table-desktop">
           <!-- 表格标题行 -->
           <div class="table-header">
             <div class="table-cell rank">排名</div>
@@ -92,7 +93,7 @@
 
           <!-- 表格数据行 -->
           <div
-            v-for="member in filteredLegionList"
+            v-for="(member, index) in filteredLegionList"
             :key="member.id"
             class="table-row"
             :class="getAllianceClass(allianceincludes(member.announcement))"
@@ -137,8 +138,8 @@
             <div class="table-cell first-3">
               <div class="hero-avatars">
                 <div
-                  v-for="(hero, heroIndex) in member.topHeroes"
-                  :key="heroIndex"
+                  v-for="(hero, index) in member.topHeroes"
+                  :key="index"
                   class="hero-card"
                 >
                   <div
@@ -181,6 +182,135 @@
               {{ member.announcement || "" }}
             </div>
           </div>
+          </div>
+
+          <!-- 移动端卡片列表 -->
+          <div class="mobile-card-list">
+            <article
+              v-for="(member, index) in filteredLegionList"
+              :key="`mobile-${member.id}`"
+              class="m-card"
+              :class="[
+                getAllianceClass(allianceincludes(member.announcement)),
+                { 'is-open': isMemberExpanded(member.id) },
+              ]"
+            >
+              <button
+                type="button"
+                class="m-card__summary"
+                @click="toggleMemberExpand(member.id)"
+              >
+                <div class="m-card__rank">
+                  <span v-if="(member.rank) === 1" class="rank-medal gold"></span>
+                  <span
+                    v-else-if="(member.rank) === 2"
+                    class="rank-medal silver"
+                  ></span>
+                  <span
+                    v-else-if="(member.rank) === 3"
+                    class="rank-medal bronze"
+                  ></span>
+                  <span v-else class="m-rank-num">{{ member.rank }}</span>
+                </div>
+
+                <div class="m-card__avatar">
+                  <img
+                    v-if="member.logo"
+                    :src="member.logo"
+                    :alt="member.name"
+                    class="member-avatar"
+                    @error="handleImageError"
+                  />
+                  <div v-else class="member-avatar-placeholder">
+                    {{ member.name?.charAt(0) || "?" }}
+                  </div>
+                </div>
+
+                <div class="m-card__main">
+                  <div class="m-card__title">{{ member.name }}</div>
+                  <div class="m-card__chips">
+                    <span class="m-chip m-chip--alliance">{{
+                      allianceincludes(member.announcement) || "未知联盟"
+                    }}</span>
+                    <span class="m-chip">S{{ member.serverId || 0 }}</span>
+                  </div>
+                </div>
+
+                <n-icon size="18" class="m-card__chevron">
+                  <ChevronUp v-if="isMemberExpanded(member.id)" />
+                  <ChevronDown v-else />
+                </n-icon>
+              </button>
+
+              <div class="m-card__stats">
+                <div class="m-stat">
+                  <span class="m-stat__label">积分</span>
+                  <span class="m-stat__value m-stat__value--score">{{
+                    formatScore(member.sRScore)
+                  }}</span>
+                </div>
+                <div class="m-stat">
+                  <span class="m-stat__label">红淬</span>
+                  <span class="m-stat__value m-stat__value--red">{{
+                    member.redQuench || 0
+                  }}</span>
+                </div>
+                <div class="m-stat">
+                  <span class="m-stat__label">战力</span>
+                  <span class="m-stat__value">{{
+                    formatPower(member.power) || 0
+                  }}</span>
+                </div>
+                <div class="m-stat">
+                  <span class="m-stat__label">等级</span>
+                  <span class="m-stat__value">Lv.{{ member.level || 30 }}</span>
+                </div>
+              </div>
+
+              <div
+                v-show="isMemberExpanded(member.id)"
+                class="m-card__detail"
+              >
+                <div class="m-card__detail-title">前三车头</div>
+                <div class="m-hero-grid">
+                  <div
+                    v-for="(hero, heroIndex) in member.topHeroes"
+                    :key="heroIndex"
+                    class="m-hero-item"
+                    @click="handleHeroClick(hero)"
+                  >
+                    <div class="m-hero-item__avatar">
+                      <img
+                        v-if="hero.headImg"
+                        :src="hero.headImg"
+                        :alt="hero.name"
+                        class="hero-avatar"
+                      />
+                      <div v-else class="hero-avatar-placeholder">
+                        {{ hero.name?.charAt(0) || "?" }}
+                      </div>
+                    </div>
+                    <div class="m-hero-item__name">
+                      {{ hero.name || "未知" }}
+                    </div>
+                    <div class="m-hero-item__meta">
+                      <span>{{ formatPower(hero.power) }}</span>
+                      <span
+                        class="hero-redquench"
+                        :class="getRedQuenchClass(hero.redQuench)"
+                        >{{ hero.redQuench }}红</span
+                      >
+                    </div>
+                  </div>
+                </div>
+
+                <p v-if="member.announcement" class="m-card__notice">
+                  {{ member.announcement }}
+                </p>
+              </div>
+            </article>
+          </div>
+
         </div>
 
         <!-- 空状态 -->
@@ -197,7 +327,7 @@
 
       <!-- 分页组件 -->
       <div class="pagination-container" v-if="totalClubs > 0">
-        <NPagination
+        <n-pagination
           v-model:page="currentPage"
           :page-count="Math.ceil(totalClubs / pageSize)"
           :page-size="pageSize"
@@ -208,11 +338,12 @@
     </div>
 
     <!-- 玩家信息模态框 -->
-    <NModal
+    <n-modal
       v-model:show="showPlayerInfoModal"
+      class="player-duel-modal"
       preset="card"
       title="对手信息"
-      :style="{ width: '800px' }"
+      :style="{ width: 'min(800px, calc(100vw - 24px))' }"
       :bordered="false"
       :segmented="{ content: 'soft', footer: 'soft' }"
       :show-close="false"
@@ -223,7 +354,7 @@
 
       <div v-if="playerInfo" class="player-info-content">
         <div class="player-info-main">
-          <NAvatar
+          <n-avatar
             round
             :size="60"
             :src="playerInfo.headImg"
@@ -378,13 +509,12 @@
           <!-- 战斗结果列表 -->
           <div class="result-list">
             <div
-              v-for="(battle, battleIndex) in fightResult.resultCount"
-              :key="battleIndex"
-              class="battle-result-item"
-              :class="[battle.isWin ? 'win' : 'loss']"
+              v-for="(battle, index) in fightResult.resultCount"
+              :key="index"
+              :class="['battle-result-item', battle.isWin ? 'win' : 'loss']"
             >
               <div class="battle-header">
-                <span class="battle-index">第 {{ battleIndex + 1 }} 场</span>
+                <span class="battle-index">第 {{ index + 1 }} 场</span>
                 <n-tag :type="battle.isWin ? 'success' : 'error'" size="small">
                   {{ battle.isWin ? "胜利" : "失败" }}
                 </n-tag>
@@ -392,7 +522,7 @@
 
               <div class="battle-details">
                 <div class="battle-side left-side">
-                  <NAvatar
+                  <n-avatar
                     round
                     :size="32"
                     :src="battle.leftheadImg"
@@ -412,7 +542,7 @@
                 <div class="battle-vs">VS</div>
 
                 <div class="battle-side right-side">
-                  <NAvatar
+                  <n-avatar
                     round
                     :size="32"
                     :src="battle.rightheadImg"
@@ -457,12 +587,12 @@
             v-if="playerInfo.heroList && playerInfo.heroList.length > 0"
           >
             <div
-              v-for="(hero, heroIndex) in playerInfo.heroList"
-              :key="hero.heroId || heroIndex"
+              v-for="(hero, index) in playerInfo.heroList"
+              :key="hero.heroId || index"
               class="hero-item"
               @click="selectHeroInfo(hero)"
             >
-              <NAvatar
+              <n-avatar
                 round
                 :size="40"
                 :src="hero.heroAvate"
@@ -500,10 +630,10 @@
           </div>
         </div>
       </div>
-    </NModal>
+    </n-modal>
 
     <!-- 武将详情模态框 -->
-    <NModal
+    <n-modal
       v-model:show="showHeroModal"
       class="hero-detail-modal"
       preset="card"
@@ -573,20 +703,14 @@
             </n-descriptions-item>
             <n-descriptions-item label="鱼灵">
               {{
-                !isSameGameValue(
-                  heroModealTemp?.PearlInfo?.FishInfo?.name,
-                  undefined,
-                )
+                heroModealTemp?.PearlInfo?.FishInfo?.name != undefined
                   ? heroModealTemp.PearlInfo?.FishInfo?.name
                   : "无"
               }}
             </n-descriptions-item>
             <n-descriptions-item label="鱼珠技能">
               {{
-                !isSameGameValue(
-                  heroModealTemp?.PearlInfo?.PearlSkill?.name,
-                  undefined,
-                )
+                heroModealTemp?.PearlInfo?.PearlSkill?.name != undefined
                   ? heroModealTemp.PearlInfo?.PearlSkill?.name
                   : "无"
               }}
@@ -597,7 +721,7 @@
                   v-for="item in heroModealTemp.PearlInfo.slotMap"
                   :key="item.id"
                   class="ModalEquipment"
-                  :style="`background-color:${item.value}`"
+                  :style="'background-color:' + item.value"
                 ></div>
               </div>
               <div v-else>无</div>
@@ -667,28 +791,55 @@
       <template #footer>
         <n-button @click="showHeroModal = false">关闭</n-button>
       </template>
-    </NModal>
+    </n-modal>
   </div>
 </template>
 
 <script setup>
-import { Copy, DocumentText, Refresh } from "@vicons/ionicons5";
-
-import html2canvas from "html2canvas";
-import { NAvatar, NModal, NPagination, useMessage } from "naive-ui";
-import { computed, onMounted, reactive, ref } from "vue";
-import { useTokenStore } from "@/stores/tokenStore";
+import { ref, computed, onMounted, reactive } from "vue";
 import {
+  useMessage,
+  NDatePicker,
+  NCheckboxGroup,
+  NCheckbox,
+  NModal,
+  NAvatar,
+  NPagination,
+} from "naive-ui";
+import { useTokenStore } from "@/stores/tokenStore";
+import html2canvas from "html2canvas";
+import { downloadCanvasAsImage, withDesktopExportLayout } from "@/utils/imageExport";
+import {
+  Trophy,
+  Refresh,
+  Copy,
+  ChevronDown,
+  ChevronUp,
+  DocumentText,
+} from "@vicons/ionicons5";
+import {
+  getLastSaturday,
   getFirstSaturdayOfMonth,
-  getRankParams,
   getRankQueryDate,
+  getWarTypeName,
+  getRankParams,
+  formatTimestamp,
+  formatTimestamp1,
+  parseBattleResult,
+  parseAttackType,
+  formatBattleRecordsForExport,
+  copyToClipboard,
 } from "@/utils/clubBattleUtils";
-import { allianceincludes } from "@/utils/clubWarrankUtils";
-import { isSameGameValue } from "@/utils/gameValue.js";
+import {
+  gettoday,
+  formatWarrankRecordsForExport,
+  allianceincludes,
+} from "@/utils/clubWarrankUtils";
 import { HERO_DICT, HeroFillInfo, legacycolor } from "@/utils/HeroList";
-import { downloadCanvasAsImage } from "@/utils/imageExport";
 
-defineProps({
+const ScoreShow = ref(1);
+
+const props = defineProps({
   visible: {
     type: Boolean,
     default: false,
@@ -700,10 +851,31 @@ defineProps({
 });
 
 const exportDom = ref(null);
+const emit = defineEmits(["update:visible"]);
+
 const message = useMessage();
 const tokenStore = useTokenStore();
 
+const showModal = computed({
+  get: () => props.visible,
+  set: (val) => emit("update:visible", val),
+});
+
 const loading1 = ref(false);
+const expandedMembers = ref(new Set());
+
+const isMemberExpanded = (memberId) => expandedMembers.value.has(memberId);
+
+const toggleMemberExpand = (memberId) => {
+  const next = new Set(expandedMembers.value);
+  if (next.has(memberId)) {
+    next.delete(memberId);
+  } else {
+    next.add(memberId);
+  }
+  expandedMembers.value = next;
+};
+
 const rankList = ref([]);
 const battleRecords1 = ref(null);
 const fullRankList = ref([]);
@@ -780,7 +952,7 @@ const getEquipment = (equipment) => {
     //遍历每件装备的属性
     Object.values(equ.quenches).forEach((item) => {
       holeCount++;
-      if (isSameGameValue(item.colorId, 6)) {
+      if (item.colorId == 6) {
         redCount++;
       }
     });
@@ -818,8 +990,8 @@ const getHeroInfo = (heroObj) => {
       // 跳过无效英雄数据
       if (!hero) return;
 
-      const heroInfo = HERO_DICT[hero.heroId] || {};
-      const equipmentInfo = hero.equipment
+      let heroInfo = HERO_DICT[hero.heroId] || {};
+      let equipmentInfo = hero.equipment
         ? getEquipment(hero.equipment)
         : { redCount: 0, holeCount: 0 };
 
@@ -827,13 +999,13 @@ const getHeroInfo = (heroObj) => {
       const heroId = hero.heroId || `unknown_${index}`;
       const heroName = hero.heroName || heroInfo.name || `未知武将_${index}`;
 
-      const tempObj = {
-        heroId, //英雄ID
+      let tempObj = {
+        heroId: heroId, //英雄ID
         artifactId: hero.artifactId || "", //英雄装备ID，用于匹配鱼灵信息
         power: hero.power || 0, //英雄战力
         star: hero.star || 0, //英雄星级
         equipment: hero.equipment, //英雄具体孔数和红数
-        heroName, //英雄姓名
+        heroName: heroName, //英雄姓名
         heroAvate: hero.heroAvate || heroInfo.avatar || "",
         level: hero.level || 0, //英雄等级
         hole: equipmentInfo.holeCount, //英雄开孔数量
@@ -896,7 +1068,7 @@ const fetchTargetInfo = async (roleId) => {
         bottleType: 0,
         includeBottleTeam: false,
         isSearch: false,
-        roleId,
+        roleId: roleId,
         includeHero: true,
         includeHeroDetail: true,
         includePearl: true,
@@ -994,11 +1166,11 @@ const fetchTargetInfo = async (roleId) => {
       currentRedDrum: roleRedQuench,
       maxRedDrum: roleMaxRed,
       // 总红数和总开孔数
-      totalRedCount,
-      totalHoleCount,
+      totalRedCount: totalRedCount,
+      totalHoleCount: totalHoleCount,
       // 俱乐部红淬数据
-      legionRedQuench,
-      legionMaxRed,
+      legionRedQuench: legionRedQuench,
+      legionMaxRed: legionMaxRed,
       // 英雄列表
       heroList: heroAndholdAndRed.heroList,
       legacy: result.roleInfo.legacy?.color || 0, // 功法等级
@@ -1035,8 +1207,8 @@ const handleHeroClick = (hero) => {
 
 // 验证切磋次数
 const validateFightCount = (value) => {
-  const num = Number.parseInt(value);
-  isFightCountValid.value = !Number.isNaN(+num) && num >= 1 && num <= 100;
+  const num = parseInt(value);
+  isFightCountValid.value = !isNaN(num) && num >= 1 && num <= 100;
 };
 
 // 重置切磋结果
@@ -1089,7 +1261,7 @@ const handleDuel = async () => {
     return;
   }
 
-  const totalCount = Number.parseInt(fightCount.value);
+  const totalCount = parseInt(fightCount.value);
   message.info(`开始连续切磋: ${playerInfo.value.name}，共${totalCount}次`);
 
   if (!tokenStore.selectedToken) {
@@ -1127,7 +1299,7 @@ const handleDuel = async () => {
   try {
     let winCount = 0;
     let lossCount = 0;
-    const resultCount = []; // 存储每场战斗的详细结果
+    let resultCount = []; // 存储每场战斗的详细结果
 
     // 重置掉将统计
     dieStats.ourDieHeroGameCount = 0;
@@ -1157,7 +1329,7 @@ const handleDuel = async () => {
         // 检查我方掉将情况
         if (result.battleData.result?.sponsor?.teamInfo) {
           result.battleData.result.sponsor.teamInfo.forEach((item) => {
-            if (isSameGameValue(item.hp, 0)) {
+            if (item.hp == 0) {
               leftCount++;
             }
           });
@@ -1166,7 +1338,7 @@ const handleDuel = async () => {
         // 检查敌方掉将情况
         if (result.battleData.result?.accept?.teamInfo) {
           result.battleData.result.accept.teamInfo.forEach((item) => {
-            if (isSameGameValue(item.hp, 0)) {
+            if (item.hp == 0) {
               rightCount++;
             }
           });
@@ -1261,10 +1433,10 @@ const filteredLegionList = computed(() => {
 const formatPower = (power) => {
   if (!power) return "0";
   if (power >= 100000000) {
-    return `${(power / 100000000).toFixed(2)}亿`;
+    return (power / 100000000).toFixed(2) + "亿";
   }
   if (power >= 10000) {
-    return `${(power / 10000).toFixed(2)}万`;
+    return (power / 10000).toFixed(2) + "万";
   }
   return power.toString();
 };
@@ -1276,6 +1448,12 @@ const formatScore = (Score) => {
 // 处理图片加载错误
 const handleImageError = (event) => {
   event.target.style.display = "none";
+};
+
+const disabledDate = (current) => {
+  return (
+    (current.getDay() != 6 && current.getDay() != 0) || current > Date.now()
+  );
 };
 
 // 联盟样式类
@@ -1382,7 +1560,7 @@ const loadPageData = async (page) => {
         topHeroes.sort((a, b) => b.redQuench - a.redQuench);
         const top3Heroes = topHeroes.slice(0, 3);
 
-        const redQuenchCounts = top3Heroes.map((hero) => `${hero.redQuench}红`);
+        const redQuenchCounts = top3Heroes.map((hero) => hero.redQuench + "红");
         const HolyBeastNum = top3Heroes.map((hero) => hero.holyBeast);
 
         return {
@@ -1562,6 +1740,15 @@ const handleRefresh1 = () => {
   fetchBattleRecords1();
 };
 
+const hcSort = async () => {
+  // battleRecords1.legionRankList 按照 redQuench 降序
+  battleRecords1.value.legionRankList.sort((a, b) => b.redQuench - a.redQuench);
+};
+
+const scoreSort = async () => {
+  // battleRecords1.legionRankList 按照 sRScore 降序
+  battleRecords1.value.legionRankList.sort((a, b) => b.sRScore - a.sRScore);
+};
 // 导出战绩
 const handleExport1 = async () => {
   if (!battleRecords1.value || !battleRecords1.value.legionRankList) {
@@ -1581,7 +1768,6 @@ const handleExport1 = async () => {
 const exportToImage = async () => {
   // 校验：确保DOM已正确绑定
   if (!exportDom.value) {
-    // eslint-disable-next-line no-alert -- Preserve the existing native notification or confirmation flow.
     alert("未找到要导出的DOM元素");
     return;
   }
@@ -1597,7 +1783,7 @@ const exportToImage = async () => {
       : exportDom.value.scrollWidth;
 
     // 5. 用html2canvas渲染DOM为Canvas
-    const canvas = await html2canvas(exportDom.value, {
+    const canvas = await withDesktopExportLayout(exportDom.value, () => html2canvas(exportDom.value, {
       scale: 2, // 放大2倍，解决图片模糊问题
       useCORS: true, // 允许跨域图片（若DOM内有远程图片，需开启）
       backgroundColor: "#ffffff", // 避免透明背景（默认透明）
@@ -1628,7 +1814,7 @@ const exportToImage = async () => {
           clonedHeader.style.position = "static";
         }
       },
-    });
+    }));
 
     const now = new Date();
     const year = now.getFullYear();
@@ -1637,12 +1823,14 @@ const exportToImage = async () => {
     downloadCanvasAsImage(canvas, filename);
   } catch (err) {
     console.error("DOM转图片失败：", err);
-    // eslint-disable-next-line no-alert -- Preserve the existing native notification or confirmation flow.
     alert("导出图片失败，请重试");
   }
 };
 
 // 关闭弹窗
+const handleClose = () => {
+  expandedMembers.value.clear();
+};
 
 // 暴露方法给父组件
 defineExpose({

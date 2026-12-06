@@ -6,17 +6,14 @@
 }
 
 html {
-  height: 100%;
+  min-height: 100%;
   scroll-behavior: smooth;
-  overflow-x: hidden;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
 body {
-  height: 100%;
-  overflow-x: hidden;
-  max-width: 100vw;
+  min-height: 100%;
   font-family:
     "SF Pro Display",
     -apple-system,
@@ -39,8 +36,6 @@ body {
 
 #app {
   min-height: 100vh;
-  overflow-x: hidden;
-  max-width: 100vw;
 }
 
 // 链接样式
@@ -546,9 +541,9 @@ img {
   // Naive UI 弹窗
   .n-modal.n-modal--preset-card,
   .n-card.n-modal {
-    width: calc(100vw - 32px) !important;
-    max-width: calc(100vw - 32px) !important;
-    margin: 16px auto !important;
+    width: min(800px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 24px) !important;
+    margin: 12px auto !important;
   }
 
   .n-drawer {
@@ -558,7 +553,158 @@ img {
   // 防止 flex 子项撑破容器
   .n-space {
     max-width: 100%;
-    flex-wrap: wrap !important;
+  }
+}
+
+// 切磋/成员详情弹窗：真机适配（弹窗 teleport 到 body，必须全局样式）
+@media (max-width: 1024px) {
+  .player-duel-modal.n-modal {
+    max-width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 16px) !important;
+  }
+
+  .player-duel-modal .n-card,
+  .hero-detail-modal .n-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
+  .player-duel-modal .n-card__content,
+  .hero-detail-modal .n-card__content {
+    max-height: calc(100dvh - 120px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+
+  .player-duel-modal .player-info-content,
+  .hero-detail-modal .hero-modal-content {
+    max-width: 100%;
+    overflow-x: hidden;
+    word-break: break-word;
+  }
+
+  .player-duel-modal .player-info-main {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+  }
+
+  .player-duel-modal .player-info-detail p,
+  .player-duel-modal .detail-row {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 12px;
+    word-break: break-word;
+  }
+
+  .player-duel-modal .detail-row {
+    display: flex;
+  }
+
+  .player-duel-modal .action-section {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px;
+  }
+
+  .player-duel-modal .action-section__controls {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100%;
+  }
+
+  .player-duel-modal .fight-count-container {
+    flex-wrap: wrap;
+    width: 100%;
+    margin-right: 0 !important;
+  }
+
+  .player-duel-modal .fight-count-input {
+    width: 100% !important;
+    max-width: 100%;
+  }
+
+  .player-duel-modal .action-section > .n-button,
+  .player-duel-modal .action-section__controls .n-button {
+    width: 100%;
+  }
+
+  .player-duel-modal .progress-info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .player-duel-modal .progress-stats {
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .player-duel-modal .result-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .player-duel-modal .result-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .player-duel-modal .summary-item {
+    min-width: 0;
+  }
+
+  .player-duel-modal .battle-details {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px;
+  }
+
+  .player-duel-modal .battle-side {
+    width: 100%;
+  }
+
+  .player-duel-modal .battle-vs {
+    align-self: center;
+    margin: 4px 0 !important;
+    transform: none;
+  }
+
+  .player-duel-modal .result-actions {
+    flex-direction: column;
+    gap: 8px;
+
+    .n-button {
+      width: 100%;
+    }
+  }
+
+  .player-duel-modal .hero-list {
+    grid-template-columns: 1fr !important;
+  }
+
+  .player-duel-modal .hero-stats {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .hero-detail-modal .hero-modal-header {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .hero-detail-modal .equipment-grid {
+    grid-template-columns: 1fr !important;
   }
 }
 
@@ -587,5 +733,406 @@ img {
   .arco-modal-body {
     max-height: 70vh !important;
     overflow-y: auto !important;
+  }
+}
+
+/* 共享：桌面表格 / 手机卡片双视图工具类 */
+.table-desktop {
+  min-width: 0;
+}
+
+.mobile-card-list {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .phone-stack-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    > * {
+      flex: 1 1 calc(50% - 8px);
+      min-width: 0;
+    }
+  }
+
+  .chip-rail {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+
+  .chip-rail > * {
+    flex-shrink: 0;
+  }
+
+  /* 榜单/俱乐部类页面：手机统一卡片布局 */
+  .club-warrank-container,
+  .records-container {
+    .header-section {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .header-title h2 {
+      font-size: 18px;
+      line-height: 1.3;
+    }
+
+    .stats-section {
+      width: 100%;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .function-section {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+
+      .function-left,
+      .function-right {
+        width: 100%;
+      }
+
+      .function-right {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: stretch;
+
+        .action-btn,
+        .n-button {
+          flex: 1 1 calc(50% - 8px);
+        }
+      }
+
+      .export-options {
+        width: 100%;
+      }
+
+      .n-radio-group {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+    }
+
+    .table-container,
+    .table-content {
+      overflow: visible;
+      height: auto;
+      flex: none;
+    }
+  }
+
+  .club-warrank-container,
+  .records-container,
+  .dual-list-layout {
+    .table-desktop {
+      display: none !important;
+    }
+
+    .mobile-card-list {
+      display: flex !important;
+      flex-direction: column;
+      gap: 10px;
+      padding: 8px 0 12px;
+    }
+  }
+
+  .m-card {
+    background: var(--bg-primary);
+    border: 1px solid var(--border-light);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+
+  .m-card__summary {
+    display: grid;
+    grid-template-columns: 36px 44px 1fr 24px;
+    gap: 10px;
+    align-items: center;
+    width: 100%;
+    padding: 12px;
+    border: none;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    color: inherit;
+  }
+
+  .m-card__summary--static {
+    cursor: default;
+    grid-template-columns: 36px 44px 1fr;
+  }
+
+  .m-card__rank {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    .rank-medal {
+      width: 32px;
+      height: 32px;
+      margin: 0;
+    }
+  }
+
+  .m-rank-num {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .m-card__avatar {
+    .member-avatar,
+    .member-avatar-placeholder {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      object-fit: cover;
+    }
+
+    .member-avatar-placeholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-secondary);
+      font-weight: 700;
+    }
+  }
+
+  .m-card__main {
+    min-width: 0;
+  }
+
+  .m-card__title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .m-card__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .m-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .m-chip--alliance {
+    color: #fff;
+    background: var(--primary-color);
+  }
+
+  .m-card.alliance-large .m-chip--alliance {
+    background: var(--primary-color);
+  }
+
+  .m-card.alliance-dream .m-chip--alliance {
+    background: var(--success-color);
+  }
+
+  .m-card.alliance-xin-justice .m-chip--alliance {
+    background: var(--info-color);
+  }
+
+  .m-card.alliance-dragon .m-chip--alliance {
+    background: var(--error-color);
+  }
+
+  .m-card.alliance-xi .m-chip--alliance {
+    background: #9c27b0;
+  }
+
+  .m-card.alliance-unknown .m-chip--alliance {
+    background: var(--warning-color);
+  }
+
+  .m-card.alliance-other .m-chip--alliance {
+    background: var(--text-secondary);
+  }
+
+  .m-card__chevron {
+    color: var(--text-tertiary);
+  }
+
+  .m-card__stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+    gap: 1px;
+    margin: 0 12px 12px;
+    background: var(--border-light);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .m-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px 4px;
+    background: var(--bg-secondary);
+    min-width: 0;
+  }
+
+  .m-stat__label {
+    font-size: 10px;
+    color: var(--text-tertiary);
+    line-height: 1.2;
+  }
+
+  .m-stat__value {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.2;
+    text-align: center;
+    word-break: break-all;
+  }
+
+  .m-stat__value--score {
+    color: var(--warning-color);
+  }
+
+  .m-stat__value--red {
+    color: var(--error-color);
+  }
+
+  .m-card__detail {
+    padding: 0 12px 12px;
+    border-top: 1px solid var(--border-light);
+  }
+
+  .m-card__detail-title {
+    padding: 10px 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .m-card__actions {
+    display: flex;
+    gap: 8px;
+    padding: 0 12px 12px;
+
+    .n-button {
+      flex: 1;
+    }
+  }
+
+  .m-hero-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .m-hero-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 4px;
+    border-radius: 10px;
+    background: var(--bg-secondary);
+    cursor: pointer;
+  }
+
+  .m-hero-item__avatar {
+    position: relative;
+
+    .hero-avatar,
+    .hero-avatar-placeholder {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+  }
+
+  .m-hero-item__beast {
+    position: absolute;
+    right: -4px;
+    bottom: -2px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: #ee5a24;
+    color: #fff;
+    font-size: 9px;
+    line-height: 1.2;
+  }
+
+  .m-hero-item__name {
+    width: 100%;
+    font-size: 11px;
+    font-weight: 500;
+    text-align: center;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .m-hero-item__meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 10px;
+    color: var(--text-secondary);
+  }
+
+  .m-card__notice {
+    margin: 10px 0 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+    word-break: break-all;
+  }
+}
+
+/* 图片导出：强制桌面表格，隐藏手机卡片（表格导出走文本，不受影响） */
+html.is-exporting-image,
+.is-exporting-image,
+.is-exporting {
+  .table-desktop {
+    display: block !important;
+  }
+
+  .mobile-card-list {
+    display: none !important;
   }
 }

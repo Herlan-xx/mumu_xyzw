@@ -358,18 +358,142 @@
             </n-tab-pane>
 
             <n-tab-pane name="members" tab="成员" display-directive="show:lazy">
-              <div class="members" ref="exportDom">
-                <NDataTable
-                  :columns="memberColumns"
-                  :data="topMembers"
-                  :bordered="false"
-                  size="small"
-                  striped
-                  :row-key="(row) => row.roleId"
-                  flex-height
-                  :scroll-x="650"
-                  style="height: 600px"
-                />
+              <div class="members dual-list-layout" ref="exportDom">
+                <div class="table-desktop">
+                  <NDataTable
+                    :columns="memberColumns"
+                    :data="topMembers"
+                    :bordered="false"
+                    size="small"
+                    striped
+                    :row-key="(row) => row.roleId"
+                    flex-height
+                    :scroll-x="650"
+                    style="height: 600px"
+                    class="members-data-table"
+                  />
+                </div>
+                <div class="mobile-card-list">
+                  <article
+                    v-for="(member, index) in topMembers"
+                    :key="`mobile-${member.roleId}`"
+                    class="m-card"
+                    :class="[
+                      getJobCardClass(member.job),
+                      { 'is-open': isMemberExpanded(member.roleId) },
+                    ]"
+                  >
+                    <button
+                      type="button"
+                      class="m-card__summary"
+                      @click="toggleMemberExpand(member.roleId)"
+                    >
+                      <div class="m-card__rank">
+                        <span
+                          v-if="member.job === 1"
+                          class="job-badge job-badge--leader"
+                          >会</span
+                        >
+                        <span
+                          v-else-if="member.job === 2"
+                          class="job-badge job-badge--vice"
+                          >副</span
+                        >
+                        <span v-else class="m-rank-num">{{ index + 1 }}</span>
+                      </div>
+
+                      <div class="m-card__avatar">
+                        <img
+                          v-if="member.headImg"
+                          :src="member.headImg"
+                          :alt="member.name"
+                          class="member-avatar"
+                          @error="handleMemberImageError"
+                        />
+                        <div v-else class="member-avatar-placeholder">
+                          {{ member.name?.charAt(0) || "?" }}
+                        </div>
+                      </div>
+
+                      <div class="m-card__main">
+                        <button
+                          type="button"
+                          class="m-card__title m-card__title--link"
+                          @click.stop="fetchTargetInfo(member.roleId)"
+                        >
+                          {{ member.name }}
+                        </button>
+                        <div class="m-card__chips">
+                          <span class="m-chip">{{ jobLabel(member.job) }}</span>
+                          <n-tag
+                            v-if="member.lineupType"
+                            size="small"
+                            :bordered="false"
+                            :color="getLineupColorProps(member.lineupType)"
+                          >
+                            {{ member.lineupType }}
+                          </n-tag>
+                          <span v-else class="m-chip m-chip--muted"
+                            >未获取阵容</span
+                          >
+                        </div>
+                      </div>
+
+                      <n-icon size="18" class="m-card__chevron">
+                        <ChevronUp v-if="isMemberExpanded(member.roleId)" />
+                        <ChevronDown v-else />
+                      </n-icon>
+                    </button>
+
+                    <div class="m-card__stats">
+                      <div class="m-stat">
+                        <span class="m-stat__label">战力</span>
+                        <span class="m-stat__value">{{
+                          formatNumber(
+                            member.power || member.custom?.s_power || 0,
+                          )
+                        }}</span>
+                      </div>
+                      <div class="m-stat">
+                        <span class="m-stat__label">红淬</span>
+                        <span class="m-stat__value m-stat__value--red">{{
+                          redQuenchlabel(member.custom?.red_quench_cnt || 0)
+                        }}</span>
+                      </div>
+                      <div class="m-stat">
+                        <span class="m-stat__label">ID</span>
+                        <span class="m-stat__value m-stat__value--id">{{
+                          member.roleId
+                        }}</span>
+                      </div>
+                    </div>
+
+                    <div
+                      v-show="isMemberExpanded(member.roleId)"
+                      class="m-card__detail"
+                    >
+                      <div class="m-card__detail-actions">
+                        <n-button
+                          size="small"
+                          type="primary"
+                          ghost
+                          @click="fetchTargetInfo(member.roleId)"
+                        >
+                          查看详情
+                        </n-button>
+                        <n-button
+                          v-if="canKick && member.job !== 1"
+                          size="small"
+                          type="error"
+                          ghost
+                          @click="kickMember(member.roleId, member.name)"
+                        >
+                          踢出
+                        </n-button>
+                      </div>
+                    </div>
+                  </article>
+                </div>
               </div>
             </n-tab-pane>
 
@@ -703,6 +827,8 @@
 <script setup>
 import {
   BarChart,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Flame,
   Megaphone,
@@ -744,7 +870,10 @@ import {
   legacycolor,
   LINEUP_RULES,
 } from "@/utils/HeroList";
-import { downloadCanvasAsImage } from "@/utils/imageExport";
+import {
+  downloadCanvasAsImage,
+  withDesktopExportLayout,
+} from "@/utils/imageExport";
 import ClubHistoryRecords from "./ClubHistoryRecords.vue";
 import ClubIslandPanel from "./ClubIslandPanel.vue";
 import ClubWeirdTowerInfo from "./ClubWeirdTowerInfo.vue";
@@ -808,6 +937,36 @@ const heroModealTemp = ref(null);
 const batchLoading = ref(false);
 const isExporting = ref(false);
 const exportDom = ref(null);
+const expandedMembers = ref(new Set());
+
+const toggleMemberExpand = (memberId) => {
+  const next = new Set(expandedMembers.value);
+  if (next.has(memberId)) {
+    next.delete(memberId);
+  } else {
+    next.add(memberId);
+  }
+  expandedMembers.value = next;
+};
+
+const isMemberExpanded = (memberId) => expandedMembers.value.has(memberId);
+
+const getLineupColorProps = (type) => {
+  const rule = LINEUP_RULES.find((r) => r.name === type);
+  return rule?.colorProps || { color: "#f5f5f5", textColor: "#666" };
+};
+
+const getJobCardClass = (job) => {
+  if (job === 1) return "job-leader";
+  if (job === 2) return "job-vice";
+  return "";
+};
+
+const handleMemberImageError = (e) => {
+  if (e?.target) {
+    e.target.style.display = "none";
+  }
+};
 
 // 提取英雄信息
 const getHeroInfo = (heroObj) => {
@@ -994,8 +1153,10 @@ const handleExportImage = async () => {
     // 等待Vue更新DOM（移除操作列等）
     await nextTick();
 
-    // 获取 table-container
-    const tableContainer = exportDom.value.querySelector(".n-data-table");
+    // 获取 table-container（导出时强制桌面表格）
+    const tableContainer =
+      exportDom.value.querySelector(".table-desktop .n-data-table") ||
+      exportDom.value.querySelector(".n-data-table");
 
     // 临时调整表格容器高度，确保所有内容可见
     if (tableContainer) {
@@ -1019,14 +1180,16 @@ const handleExportImage = async () => {
       tableContainer.style.height = "auto";
     }
 
-    // 5. 用html2canvas渲染DOM为Canvas
-    const canvas = await html2canvas(exportDom.value, {
-      scale: 2, // 放大2倍，解决图片模糊问题
-      useCORS: true, // 允许跨域图片
-      backgroundColor: "#ffffff", // 避免透明背景
-      logging: false, // 关闭控制台日志
-      allowTaint: true, // 允许跨域图片污染画布
-    });
+    // 5. 用html2canvas渲染DOM为Canvas（手机端导出时切到桌面表格）
+    const canvas = await withDesktopExportLayout(exportDom.value, () =>
+      html2canvas(exportDom.value, {
+        scale: 2, // 放大2倍，解决图片模糊问题
+        useCORS: true, // 允许跨域图片
+        backgroundColor: "#ffffff", // 避免透明背景
+        logging: false, // 关闭控制台日志
+        allowTaint: true, // 允许跨域图片污染画布
+      }),
+    );
 
     // 6. Canvas转图片链接并下载
     const dateStr = new Date().toLocaleDateString().replace(/\//g, "-");
@@ -1039,7 +1202,9 @@ const handleExportImage = async () => {
     message.error("导出图片失败，请重试");
   } finally {
     // 恢复原始样式
-    const tableContainer = exportDom.value?.querySelector(".n-data-table");
+    const tableContainer =
+      exportDom.value?.querySelector(".table-desktop .n-data-table") ||
+      exportDom.value?.querySelector(".n-data-table");
     if (tableContainer) {
       const scrollContainer = tableContainer.querySelector(
         ".n-data-table-base-table-body",
@@ -2314,5 +2479,94 @@ const formatNumber = (num) => {
       grid-template-columns: 1fr;
     }
   }
+
+  .members {
+    .table-desktop {
+      display: none;
+    }
+
+    .mobile-card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: var(--spacing-sm);
+    }
+
+    .members-data-table {
+      height: auto !important;
+    }
+  }
+
+  .m-card.job-leader {
+    border-color: #ffd666;
+    background: linear-gradient(180deg, #fffbe6 0%, #fff 40%);
+  }
+
+  .m-card.job-vice {
+    border-color: #91caff;
+    background: linear-gradient(180deg, #e6f4ff 0%, #fff 40%);
+  }
+
+  .job-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: bold;
+    color: #fff;
+  }
+
+  .job-badge--leader {
+    background: #faad14;
+  }
+
+  .job-badge--vice {
+    background: #1677ff;
+  }
+
+  .member-avatar,
+  .member-avatar-placeholder {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .member-avatar-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f0f0f0;
+    color: #999;
+    font-size: 14px;
+  }
+
+  .m-card__title--link {
+    border: none;
+    background: transparent;
+    padding: 0;
+    color: #1890ff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .m-card__detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+.members .mobile-card-list {
+  display: none;
+}
+
+.members .table-desktop {
+  display: block;
 }
 </style>
