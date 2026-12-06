@@ -140,8 +140,9 @@ test("failed config reads can be retried and unsafe versions are rejected", asyn
       return { dataBundleVer: "test-config-retry" };
     },
   };
+  // Each load tries both official CDNs; first load fails both, second load succeeds.
   const fetchConfig = async () => ({
-    ok: ++attempt > 1,
+    ok: ++attempt > 2,
     json: async () => officialConfig(),
   });
   await assert.rejects(
@@ -149,7 +150,7 @@ test("failed config reads can be retried and unsafe versions are rejected", asyn
     /读取失败/,
   );
   await loadDailyTaskConfig(store, "a", fetchConfig);
-  assert.equal(attempt, 2);
+  assert.equal(attempt, 3);
   await assert.rejects(
     loadDailyTaskConfig(
       {
@@ -162,6 +163,26 @@ test("failed config reads can be retried and unsafe versions are rejected", asyn
     ),
     /有效/,
   );
+});
+
+test("config loader falls back to the secondary CDN after the primary fails", async () => {
+  const tried = [];
+  const store = {
+    async sendMessageWithPromise() {
+      return { dataBundleVer: "test-cdn-fallback" };
+    },
+  };
+  const fetchConfig = async (url) => {
+    tried.push(url);
+    if (url.includes("xxz-xyzw-res.hortorgames.com")) {
+      return { ok: false, status: 403 };
+    }
+    return { ok: true, json: async () => officialConfig() };
+  };
+  await loadDailyTaskConfig(store, "a", fetchConfig);
+  assert.equal(tried.length, 2);
+  assert.match(tried[0], /xxz-xyzw-res\.hortorgames\.com/);
+  assert.match(tried[1], /xxz-xyzw-alires\.hortorgames\.com/);
 });
 
 test("duplicate point-reward IDs are rejected before duplicate claims can be scheduled", () => {
@@ -191,13 +212,19 @@ test("an evicted failed config request cannot remove a newer cached request for 
     }
     return { ok: true, json: async () => officialConfig() };
   };
-  const first = loadDailyTaskConfig(store, "cache-race-a", fetchConfig);
+  const singleCdn = { cdns: ["https://xxz-xyzw-res.hortorgames.com"] };
+  const first = loadDailyTaskConfig(
+    store,
+    "cache-race-a",
+    fetchConfig,
+    singleCdn,
+  );
   const rejected = assert.rejects(first, /first request failed/);
   await started;
-  await loadDailyTaskConfig(store, "cache-race-b", fetchConfig);
-  await loadDailyTaskConfig(store, "cache-race-a", fetchConfig);
+  await loadDailyTaskConfig(store, "cache-race-b", fetchConfig, singleCdn);
+  await loadDailyTaskConfig(store, "cache-race-a", fetchConfig, singleCdn);
   rejectFirst(new Error("first request failed"));
   await rejected;
-  await loadDailyTaskConfig(store, "cache-race-a", fetchConfig);
+  await loadDailyTaskConfig(store, "cache-race-a", fetchConfig, singleCdn);
   assert.equal(readsA, 2);
 });

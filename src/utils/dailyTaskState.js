@@ -4,6 +4,21 @@ const activeTokenRuns = new Set();
 // The official HangUpInviteDialog exposes four help slots, independently of daily tasks.
 const HANG_UP_HELP_SLOTS = 4;
 
+// Official game CDNs for immutable data bundles (same order as the client).
+const DATA_BUNDLE_CDNS = [
+  "https://xxz-xyzw-res.hortorgames.com",
+  "https://xxz-xyzw-alires.hortorgames.com",
+];
+
+/**
+ * Build candidate URLs for one data-bundle version.
+ * @param {string} version Official dataBundleVer.
+ * @returns {string[]} Absolute config.json URLs to try in order.
+ */
+export function getDailyTaskConfigUrls(version) {
+  return DATA_BUNDLE_CDNS.map((cdn) => `${cdn}/data/${version}/config.json`);
+}
+
 /**
  * Keep daily and hang-up operations for one account from overlapping.
  * @param {string} tokenId Account identity.
@@ -161,6 +176,7 @@ export async function loadDailyTaskConfig(
   tokenStore,
   tokenId,
   fetchConfig = globalThis.fetch,
+  options = {},
 ) {
   const response = await tokenStore.sendMessageWithPromise(
     tokenId,
@@ -169,17 +185,39 @@ export async function loadDailyTaskConfig(
     15000,
   );
   const version = response?.dataBundleVer;
-  if (typeof version !== "string" || !/^[\w-]+$/.test(version))
+  if (
+    typeof version !== "string" ||
+    !/^[\w-]+(?:\.[\w-]+)*$/.test(version) ||
+    version.includes("..")
+  )
     throw new Error("服务器未提供有效的任务配置版本");
   if (!configsByVersion.has(version)) {
+    const cdns = Array.isArray(options.cdns) ? options.cdns : DATA_BUNDLE_CDNS;
     const loading = (async () => {
-      const response = await fetchConfig(
-        `https://xxz-xyzw-res.hortorgames.com/data/${version}/config.json`,
-        { signal: AbortSignal.timeout(30000) },
+      const urls = cdns.map((cdn) => `${cdn}/data/${version}/config.json`);
+      const failures = [];
+      for (const url of urls) {
+        try {
+          const fetchOptions =
+            typeof AbortSignal !== "undefined" &&
+            typeof AbortSignal.timeout === "function"
+              ? { signal: AbortSignal.timeout(30000) }
+              : {};
+          const response = await fetchConfig(url, fetchOptions);
+          if (!response.ok) {
+            failures.push(`${url} → HTTP ${response.status}`);
+            continue;
+          }
+          const config = await response.json();
+          return validateDailyTaskConfig(config);
+        } catch (error) {
+          if (error?.message?.includes("官方每日任务配置无效")) throw error;
+          failures.push(`${url} → ${error?.message || error}`);
+        }
+      }
+      throw new Error(
+        `官方任务配置读取失败（需浏览器可访问游戏 CDN）: ${failures.join("；")}`,
       );
-      if (!response.ok) throw new Error("官方任务配置读取失败");
-      const config = await response.json();
-      return validateDailyTaskConfig(config);
     })();
     configsByVersion.set(version, loading);
     loading.catch(() => {
