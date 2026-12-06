@@ -511,7 +511,7 @@ const runDailyFix = async () => {
   logList.value = [];
 
   try {
-    log("=== 开始执行一键补差任务 ===");
+    log("=== 开始执行一键补差任务（本地任务表，跳过官方 CDN）===");
 
     // 使用 DailyTaskRunner 执行任务
     const runner = new DailyTaskRunner(tokenStore, {

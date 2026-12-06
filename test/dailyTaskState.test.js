@@ -111,78 +111,13 @@ test("point reward selection uses server points and claimed map for daily and we
   );
 });
 
-test("config version is verified each run while immutable configuration requests are merged", async () => {
-  let reads = 0;
-  let versions = 0;
-  const store = {
-    async sendMessageWithPromise() {
-      versions++;
-      return { dataBundleVer: "test-config-merge" };
-    },
-  };
-  const fetchConfig = async () => {
-    reads++;
-    return { ok: true, json: async () => officialConfig() };
-  };
-  const [a, b] = await Promise.all([
-    loadDailyTaskConfig(store, "a", fetchConfig),
-    loadDailyTaskConfig(store, "b", fetchConfig),
-  ]);
+test("loadDailyTaskConfig returns the shared local task table without CDN fetches", async () => {
+  const a = await loadDailyTaskConfig();
+  const b = await loadDailyTaskConfig();
   assert.equal(a, b);
-  assert.equal(reads, 1);
-  assert.equal(versions, 2);
-});
-
-test("failed config reads can be retried and unsafe versions are rejected", async () => {
-  let attempt = 0;
-  const store = {
-    async sendMessageWithPromise() {
-      return { dataBundleVer: "test-config-retry" };
-    },
-  };
-  // Each load tries both official CDNs; first load fails both, second load succeeds.
-  const fetchConfig = async () => ({
-    ok: ++attempt > 2,
-    json: async () => officialConfig(),
-  });
-  await assert.rejects(
-    loadDailyTaskConfig(store, "a", fetchConfig),
-    /读取失败/,
-  );
-  await loadDailyTaskConfig(store, "a", fetchConfig);
-  assert.equal(attempt, 3);
-  await assert.rejects(
-    loadDailyTaskConfig(
-      {
-        async sendMessageWithPromise() {
-          return { dataBundleVer: "../invalid" };
-        },
-      },
-      "a",
-      fetchConfig,
-    ),
-    /有效/,
-  );
-});
-
-test("config loader falls back to the secondary CDN after the primary fails", async () => {
-  const tried = [];
-  const store = {
-    async sendMessageWithPromise() {
-      return { dataBundleVer: "test-cdn-fallback" };
-    },
-  };
-  const fetchConfig = async (url) => {
-    tried.push(url);
-    if (url.includes("xxz-xyzw-res.hortorgames.com")) {
-      return { ok: false, status: 403 };
-    }
-    return { ok: true, json: async () => officialConfig() };
-  };
-  await loadDailyTaskConfig(store, "a", fetchConfig);
-  assert.equal(tried.length, 2);
-  assert.match(tried[0], /xxz-xyzw-res\.hortorgames\.com/);
-  assert.match(tried[1], /xxz-xyzw-alires\.hortorgames\.com/);
+  assert.ok(a.tasks.some((task) => task.id === 6 && task.completeValue === 3));
+  assert.ok(a.dailyRewards.length >= 2);
+  assert.ok(a.weeklyRewards.length >= 2);
 });
 
 test("duplicate point-reward IDs are rejected before duplicate claims can be scheduled", () => {
@@ -191,40 +126,4 @@ test("duplicate point-reward IDs are rejected before duplicate claims can be sch
     config[name][2].id = config[name][1].id;
     assert.throws(() => validateDailyTaskConfig(config), /无效/);
   }
-});
-
-test("an evicted failed config request cannot remove a newer cached request for the same version", async () => {
-  let rejectFirst;
-  let entered;
-  const started = new Promise((resolve) => {
-    entered = resolve;
-  });
-  let readsA = 0;
-  const store = {
-    sendMessageWithPromise: async (id) => ({ dataBundleVer: id }),
-  };
-  const fetchConfig = async (url) => {
-    if (url.includes("cache-race-a") && ++readsA === 1) {
-      entered();
-      return new Promise((resolve, reject) => {
-        rejectFirst = reject;
-      });
-    }
-    return { ok: true, json: async () => officialConfig() };
-  };
-  const singleCdn = { cdns: ["https://xxz-xyzw-res.hortorgames.com"] };
-  const first = loadDailyTaskConfig(
-    store,
-    "cache-race-a",
-    fetchConfig,
-    singleCdn,
-  );
-  const rejected = assert.rejects(first, /first request failed/);
-  await started;
-  await loadDailyTaskConfig(store, "cache-race-b", fetchConfig, singleCdn);
-  await loadDailyTaskConfig(store, "cache-race-a", fetchConfig, singleCdn);
-  rejectFirst(new Error("first request failed"));
-  await rejected;
-  await loadDailyTaskConfig(store, "cache-race-a", fetchConfig, singleCdn);
-  assert.equal(readsA, 2);
 });

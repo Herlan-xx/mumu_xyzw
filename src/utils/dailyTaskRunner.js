@@ -195,7 +195,7 @@ export class DailyTaskRunner {
     // DailyTaskStatus.vue 中: const role = getCurrentRole() -> roleId: tokenStore.selectedToken.id
     // 所以 tokenId 就是 key
 
-    this.log("开始执行每日任务补差");
+    this.log("开始执行每日任务补差（本地任务表，跳过官方 CDN）");
 
     // 读取并保存当前阵容信息
     let originalFormation = null;
